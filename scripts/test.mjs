@@ -45,3 +45,57 @@ import { parseFace, allSamples, addLook, learn, pickMoves, MOVES } from '../src/
   for (let k = 0; k < 50; k++) { const m = pickMoves((n) => Math.floor(Math.random() * n)); assert.equal(m.length, 2); assert.notEqual(m[0], m[1]); assert.ok(m.every((x) => MOVES.includes(x))); }
   console.log('looks ok');
 }
+import { lates, payroll, monthRange, validMonth, validHHMM } from '../src/logic.js';
+{
+  const M = 60e3, day = (d, hh, mm) => Date.UTC(2026, 11, d, hh - 4, mm); // Bakı vaxtı → UTC ms
+  const rows = [
+    { date: '2026-12-01', in: day(1, 9, 3) },   // 3 dəq: güzəştdə (5)
+    { date: '2026-12-02', in: day(2, 9, 20) },  // 20 dəq gecikmə
+    { date: '2026-12-02', in: day(2, 14, 0) },  // eyni günün 2-ci gəlişi sayılmır
+    { date: '2026-12-03', in: day(3, 8, 50) },  // tez gəlib
+    { date: '2026-12-04', in: day(4, 10, 0) },  // 60 dəq
+  ];
+  const L = lates(rows, '09:00', 5);
+  assert.deepEqual(L, [{ date: '2026-12-02', min: 20 }, { date: '2026-12-04', min: 60 }]);
+  assert.deepEqual(lates(rows, '09:00', 30), [{ date: '2026-12-04', min: 60 }]);
+  // 1040 AZN, 26 gün × 8 saat → dəqiqəsi 1040/12480 = 0.0833 AZN; 80 dəq = 6.67 AZN
+  const p = payroll({ salary_q: 104000, days: 26, hours: 8 }, L, 5000);
+  assert.deepEqual(p, { late_min: 80, late_q: 667, early_min: 0, early_q: 0, manual_q: 5000, net_q: 104000 - 667 - 5000 });
+  assert.equal(payroll({ salary_q: 0, days: 26, hours: 8 }, L, 0).late_q, 0);
+  assert.deepEqual(monthRange('2026-02'), ['2026-02-01', '2026-02-28']); assert.deepEqual(monthRange('2026-12'), ['2026-12-01', '2026-12-31']);
+  assert.ok(validMonth('2026-12') && !validMonth('2026-13') && !validMonth('x'));
+  assert.ok(validHHMM('09:00') && validHHMM('23:59') && !validHHMM('24:00') && !validHHMM('9:00'));
+  console.log('pay ok');
+}
+import { shiftHours } from '../src/logic.js';
+assert.equal(shiftHours('09:00', '18:00'), 9); assert.equal(shiftHours('22:00', '06:00'), 8); assert.equal(shiftHours('09:30', '13:45'), 4.25); assert.equal(shiftHours('09:00', '09:00'), 0);
+console.log('pos ok');
+import { validWeek, isWorkDay, workDaysInMonth, missedDays } from '../src/logic.js';
+{
+  const W = '1111110'; // B.e.–Ş. iş, bazar istirahət
+  assert.ok(validWeek(W) && !validWeek('111111') && !validWeek('11111102'));
+  assert.ok(isWorkDay(W, '2026-12-14')); // bazar ertəsi
+  assert.ok(!isWorkDay(W, '2026-12-13')); // bazar
+  assert.equal(workDaysInMonth(W, '2026-12'), 27); // dekabr 2026: 31 gün, 4 bazar
+  assert.equal(workDaysInMonth('1111100', '2026-02'), 20);
+  // 1–5 dekabr (Ç.a.–Ş.) iş günü; 1, 2, 4 gəlib → 3 və 5 gəlməyib; 6-sı (bazar) bu gündür, sayılmır
+  assert.deepEqual(missedDays(W, '2026-12', new Set(['2026-12-01', '2026-12-02', '2026-12-04']), '2026-12-06'), ['2026-12-03', '2026-12-05']);
+  console.log('week ok');
+}
+import { earlies } from '../src/logic.js';
+{
+  const at = (d, hh, mm) => Date.UTC(2026, 11, d, hh - 4, mm); // Bakı → UTC
+  const rows = [
+    { date: '2026-12-01', in: at(1, 9, 0), out: at(1, 17, 57) },  // 3 dəq tez: güzəştdə
+    { date: '2026-12-02', in: at(2, 9, 0), out: at(2, 12, 0) },   // günorta çıxıb…
+    { date: '2026-12-02', in: at(2, 13, 0), out: at(2, 18, 0) },  // …qayıdıb vaxtında gedib: son gediş sayılır
+    { date: '2026-12-03', in: at(3, 9, 0), out: at(3, 17, 30) },  // 30 dəq tez
+    { date: '2026-12-04', in: at(4, 9, 0), out: null },           // açıq növbə sayılmır
+  ];
+  assert.deepEqual(earlies(rows, '09:00', 9, 5), [{ date: '2026-12-03', min: 30 }]);
+  // gecə növbəsi 22:00 + 8 saat = 06:00 ertəsi gün; 05:00-da gedib → 60 dəq
+  assert.deepEqual(earlies([{ date: '2026-12-05', in: at(5, 22, 0), out: at(6, 5, 0) }], '22:00', 8, 5), [{ date: '2026-12-05', min: 60 }]);
+  const p = payroll({ salary_q: 104000, days: 26, hours: 8 }, [], 0, [{ date: 'x', min: 30 }]);
+  assert.equal(p.early_q, 250); assert.equal(p.net_q, 104000 - 250);
+  console.log('early ok');
+}

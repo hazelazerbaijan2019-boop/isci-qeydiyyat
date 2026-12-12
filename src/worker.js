@@ -1,4 +1,4 @@
-import { ALLOWED, state, shifts, bakuDate, TZ_OFFSET, netKey, faceMatch, validDesc, parseFace, allSamples, addLook, learn, pickMoves } from './logic.js';
+import { ALLOWED, state, shifts, bakuDate, TZ_OFFSET, netKey, faceMatch, validDesc, parseFace, allSamples, addLook, learn, pickMoves, validMonth, validHHMM, monthRange, lates, payroll, shiftHours, validWeek, isWorkDay, workDaysInMonth, missedDays, earlies } from './logic.js';
 
 const json = (d, s = 200) => new Response(JSON.stringify(d), { status: s, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
 const err = (msg, s = 400) => json({ error: msg }, s);
@@ -55,6 +55,31 @@ async function newPin(db) {
 
 const dayStart = (d) => Date.parse(d + 'T00:00:00Z') - TZ_OFFSET;
 
+// Ayın əməkhaqqı (rəhbər cədvəli və işçinin şəxsi səhifəsi eyni hesabı görür). empId verilsə, yalnız o işçi.
+async function payMonth(db, month, empId = null) {
+  const [from, to] = monthRange(month);
+  const grace = +((await db.prepare("SELECT value FROM settings WHERE key='grace'").first())?.value ?? 5);
+  const { results: evs } = await db.prepare('SELECT emp_id, type, ts FROM events WHERE ts>=? AND ts<? ORDER BY ts, id')
+    .bind(dayStart(from), dayStart(to) + 2 * 86400e3).all();
+  const sh = shifts(evs).filter((x) => x.date >= from && x.date <= to);
+  const { results: emps } = await db.prepare(`SELECT e.id, e.name, e.role, e.active, p.salary_q, p.start, p.hours, p.days, ps.start ps_start, ps.end ps_end, sc.week FROM employees e
+    LEFT JOIN pay p ON p.emp_id=e.id LEFT JOIN positions ps ON ps.name=e.role LEFT JOIN schedule sc ON sc.emp_id=e.id ${empId ? 'WHERE e.id=?' : ''} ORDER BY e.active DESC, e.name`).bind(...(empId ? [empId] : [])).all();
+  const { results: ded } = await db.prepare('SELECT id, emp_id, amount_q, reason, created_at FROM deductions WHERE month=?' + (empId ? ' AND emp_id=?' : '') + ' ORDER BY created_at').bind(month, ...(empId ? [empId] : [])).all();
+  const rows = emps.filter((e) => e.active || sh.some((x) => x.emp_id === e.id) || ded.some((d) => d.emp_id === e.id)).map((e) => {
+    // vəzifəsi varsa iş saatı vəzifədən, yoxdursa işçinin öz ayarından
+    const cfg = e.ps_start
+      ? { salary_q: e.salary_q ?? 0, start: e.ps_start, hours: shiftHours(e.ps_start, e.ps_end), days: e.days ?? 26 }
+      : { salary_q: e.salary_q ?? 0, start: e.start ?? '09:00', hours: e.hours ?? 8, days: e.days ?? 26 };
+    if (e.week) cfg.days = workDaysInMonth(e.week, month) || cfg.days; // ayda iş günü cədvəldən
+    const mine = sh.filter((x) => x.emp_id === e.id);
+    const attended = new Set(mine.map((x) => x.date));
+    const L = lates(mine, cfg.start, grace), E = earlies(mine, cfg.start, cfg.hours, grace);
+    const manual_q = ded.filter((d) => d.emp_id === e.id).reduce((a, d) => a + d.amount_q, 0);
+    return { emp_id: e.id, name: e.name, role: e.role, set: e.salary_q != null, pos: e.ps_start ? `${e.ps_start}–${e.ps_end}` : null, ...cfg, workDays: attended.size, week: e.week, missed: e.week ? missedDays(e.week, month, attended, bakuDate(Date.now())) : null, lates: L, earlies: E, ...payroll(cfg, L, manual_q, E) };
+  });
+  return { grace, rows, deductions: ded, shifts: sh };
+}
+
 async function api(req, env, url) {
   const p = url.pathname, m = req.method;
   const body = m === 'POST' ? await req.json().catch(() => ({})) : {};
@@ -78,20 +103,43 @@ async function api(req, env, url) {
     if (nf) await db.prepare('UPDATE employees SET face=? WHERE id=?').bind(JSON.stringify(nf), emp.id).run();
     const last = await lastEvent(db, emp.id);
     const st = state(last?.type);
-    return json({ name: emp.name, role: emp.role, hasFace: true, faceOk: true, ticket, state: st, since: last?.ts ?? null, allowed: ALLOWED[st] });
+    const sc = await db.prepare('SELECT week FROM schedule WHERE emp_id=?').bind(emp.id).first();
+    return json({ name: emp.name, role: emp.role, hasFace: true, faceOk: true, ticket, week: sc?.week ?? null, today: bakuDate(Date.now()), state: st, since: last?.ts ?? null, allowed: ALLOWED[st] });
   }
   if (p === '/api/punch' && m === 'POST') {
     const [emp, e] = await employeeByPin(env, req, body); if (e) return e;
     if (!emp.faceOk) return err(emp.hasFace ? 'Üz təsdiqi tələb olunur' : 'Üzünüz qeydiyyatda deyil. Rəhbərə müraciət edin.', 403);
     // yalnız canlılıq yoxlamasından keçəndən sonra verilən bilet ilə (bir dəfəlik)
     const tk = String(body.ticket || '');
-    const used = /^[0-9a-f]{32}$/.test(tk) && await env.DB.prepare('DELETE FROM chal WHERE emp_id=? AND ticket=? AND exp>?').bind(emp.id, tk, Date.now()).run();
+    const used = /^[0-9a-f]{32}$/.test(tk) && await env.DB.prepare("DELETE FROM chal WHERE emp_id=? AND ticket=? AND exp>? AND seq=''").bind(emp.id, tk, Date.now()).run();
     if (!used || !used.meta.changes) return err('Təsdiqin vaxtı bitib. Yenidən PIN yazın.', 403);
     const last = await lastEvent(env.DB, emp.id);
     if (!ALLOWED[state(last?.type)].includes(body.type)) return err('Bu addım indi mümkün deyil', 409);
     const ts = Date.now();
-    await env.DB.prepare('INSERT INTO events(emp_id, type, ts) VALUES(?, ?, ?)').bind(emp.id, body.type, ts).run();
-    return json({ name: emp.name, type: body.type, ts });
+    // qeyddən sonra «Mənim ayım»a baxmaq üçün 2 dəqiqəlik bilet (yalnız baxış, ikinci qeyd üçün yaramır)
+    const view = hex(16);
+    await env.DB.batch([
+      env.DB.prepare('INSERT INTO events(emp_id, type, ts) VALUES(?, ?, ?)').bind(emp.id, body.type, ts),
+      env.DB.prepare("INSERT OR REPLACE INTO chal(emp_id, seq, exp, ticket) VALUES(?, 'view', ?, ?)").bind(emp.id, ts + 120e3, view),
+    ]);
+    return json({ name: emp.name, type: body.type, ts, view });
+  }
+
+  // ---- İşçinin şəxsi səhifəsi: PIN + üz təsdiqindən sonra verilən bilet (qeyd və ya baxış bileti) ilə; bileti işlətmir
+  if (p === '/api/me' && m === 'POST') {
+    const [emp, e] = await employeeByPin(env, req, body); if (e) return e;
+    const tk = String(body.ticket || '');
+    const ok = emp.faceOk && /^[0-9a-f]{32}$/.test(tk) && await env.DB.prepare('SELECT 1 FROM chal WHERE emp_id=? AND ticket=? AND exp>?').bind(emp.id, tk, Date.now()).first();
+    if (!ok) return err('Təsdiqin vaxtı bitib. Yenidən PIN yazın.', 403);
+    const month = validMonth(body.month) ? body.month : bakuDate(Date.now()).slice(0, 7);
+    const { rows, deductions, shifts: sh, grace } = await payMonth(env.DB, month, emp.id);
+    const r = rows[0] || {};
+    return json({
+      month, grace, name: emp.name, role: emp.role, set: !!r.set, salary_q: r.set ? r.salary_q : null, start: r.start, days: r.days, week: r.week ?? null,
+      workDays: r.workDays ?? 0, missed: r.missed ?? null, lates: r.lates ?? [], late_min: r.late_min ?? 0, late_q: r.late_q ?? 0, earlies: r.earlies ?? [], early_min: r.early_min ?? 0, early_q: r.early_q ?? 0, manual_q: r.manual_q ?? 0, net_q: r.set ? r.net_q : null,
+      deductions: deductions.map((d) => ({ amount_q: d.amount_q, reason: d.reason, created_at: d.created_at })),
+      shifts: sh.filter((x) => x.emp_id === emp.id).map((x) => ({ date: x.date, in: x.in, out: x.out, workMs: x.workMs, status: x.status })),
+    });
   }
 
   // ---- Üz qeydiyyatı linki (işçi öz telefonunda): { t } → ad; { t, samples } → üz yazılır, link bağlanır
@@ -177,10 +225,16 @@ async function api(req, env, url) {
   }
 
   if (p === '/api/admin/live') {
-    const { results } = await db.prepare(`SELECT e.id, e.name, e.role, ev.type, ev.ts FROM employees e
+    const today = bakuDate(Date.now());
+    const { results } = await db.prepare(`SELECT e.id, e.name, e.role, ev.type, ev.ts, sc.week, ps.start ps_start, ps.end ps_end, pa.start pa_start, pa.hours pa_hours,
+        EXISTS(SELECT 1 FROM events WHERE emp_id=e.id AND type='in' AND ts>=?) came FROM employees e
       LEFT JOIN events ev ON ev.id = (SELECT id FROM events WHERE emp_id=e.id ORDER BY ts DESC, id DESC LIMIT 1)
-      WHERE e.active=1 ORDER BY e.name`).all();
-    return json({ now: Date.now(), today: bakuDate(Date.now()), rows: results.map((r) => ({ ...r, state: state(r.type) })) });
+      LEFT JOIN schedule sc ON sc.emp_id=e.id LEFT JOIN positions ps ON ps.name=e.role LEFT JOIN pay pa ON pa.emp_id=e.id
+      WHERE e.active=1 ORDER BY e.name`).bind(dayStart(today)).all();
+    // planlaşdırılmış bitmə saatı (rəhbər gedişi qeyd edəndə standart dəyər): vəzifədən, yoxdursa öz saatından
+    const endOf = (r) => { if (r.ps_end) return r.ps_end; if (!r.pa_start) return null; const t = (+r.pa_start.slice(0, 2) * 60 + +r.pa_start.slice(3) + Math.round(r.pa_hours * 60)) % 1440; return String(Math.floor(t / 60)).padStart(2, '0') + ':' + String(t % 60).padStart(2, '0'); };
+    // work: bu gün iş günüdür (true) / istirahətdir (false) / cədvəl yoxdur (null)
+    return json({ now: Date.now(), today, rows: results.map(({ ps_start, ps_end, pa_start, pa_hours, ...r }) => ({ ...r, end: endOf({ ps_end, pa_start, pa_hours }), state: state(r.type), work: r.week ? isWorkDay(r.week, today) : null })) });
   }
 
   if (p === '/api/admin/report') {
@@ -196,11 +250,106 @@ async function api(req, env, url) {
     return json({ rows });
   }
 
+  // ---- Həftəlik cədvəl
+  if (p === '/api/admin/schedule' && m === 'GET') {
+    const { results } = await db.prepare('SELECT e.id, e.name, e.role, sc.week FROM employees e LEFT JOIN schedule sc ON sc.emp_id=e.id WHERE e.active=1 ORDER BY e.name').all();
+    return json(results);
+  }
+  const scm = p.match(/^\/api\/admin\/schedule\/(\d+)$/);
+  if (scm && m === 'POST') {
+    if (body.week !== null && !validWeek(body.week)) return err('Cədvəl səhvdir');
+    if (!await db.prepare('SELECT 1 FROM employees WHERE id=?').bind(+scm[1]).first()) return err('İşçi tapılmadı', 404);
+    if (body.week === null) await db.prepare('DELETE FROM schedule WHERE emp_id=?').bind(+scm[1]).run();
+    else await db.prepare('INSERT INTO schedule(emp_id, week) VALUES(?, ?) ON CONFLICT(emp_id) DO UPDATE SET week=excluded.week').bind(+scm[1], body.week).run();
+    return json({ ok: true });
+  }
+
+  // ---- Vəzifələr və iş saatları
+  if (p === '/api/admin/positions' && m === 'GET') {
+    const { results } = await db.prepare(`SELECT ps.id, ps.name, ps.start, ps.end, (SELECT COUNT(*) FROM employees e WHERE e.role=ps.name AND e.active=1) n
+      FROM positions ps ORDER BY ps.name`).all();
+    return json(results.map((x) => ({ ...x, hours: shiftHours(x.start, x.end) })));
+  }
+  const posm = p.match(/^\/api\/admin\/positions(?:\/(\d+))?$/);
+  if (posm && m === 'POST') {
+    const name = String(body.name || '').trim().slice(0, 40);
+    if (!name) return err('Vəzifənin adını yazın');
+    if (!validHHMM(body.start) || !validHHMM(body.end)) return err('Saatları 09:00 kimi yazın');
+    if (!shiftHours(body.start, body.end)) return err('Başlama və bitmə saatı eyni ola bilməz');
+    const dup = await db.prepare('SELECT id FROM positions WHERE name=? COLLATE NOCASE').bind(name).first();
+    if (dup && dup.id !== +posm[1]) return err('Bu adda vəzifə artıq var');
+    if (!posm[1]) {
+      await db.prepare('INSERT INTO positions(name, start, end, created_at) VALUES(?, ?, ?, ?)').bind(name, body.start, body.end, Date.now()).run();
+      return json({ ok: true });
+    }
+    const old = await db.prepare('SELECT name FROM positions WHERE id=?').bind(+posm[1]).first();
+    if (!old) return err('Vəzifə tapılmadı', 404);
+    // ad dəyişəndə həmin vəzifədəki işçilər də yeni ada keçir
+    await db.batch([
+      db.prepare('UPDATE positions SET name=?, start=?, end=? WHERE id=?').bind(name, body.start, body.end, +posm[1]),
+      db.prepare('UPDATE employees SET role=? WHERE role=?').bind(name, old.name),
+    ]);
+    return json({ ok: true });
+  }
+  const posd = p.match(/^\/api\/admin\/positions\/(\d+)\/delete$/);
+  if (posd && m === 'POST') {
+    const ps = await db.prepare('SELECT name FROM positions WHERE id=?').bind(+posd[1]).first();
+    if (!ps) return err('Vəzifə tapılmadı', 404);
+    const { n } = await db.prepare('SELECT COUNT(*) n FROM employees WHERE role=? AND active=1').bind(ps.name).first();
+    if (n) return err(`Bu vəzifədə ${n} işçi var. Əvvəl onlara başqa vəzifə seçin.`, 409);
+    await db.prepare('DELETE FROM positions WHERE id=?').bind(+posd[1]).run();
+    return json({ ok: true });
+  }
+
+  // ---- Əməkhaqqı
+  if (p === '/api/admin/pay' && m === 'GET') {
+    const month = url.searchParams.get('month');
+    if (!validMonth(month)) return err('Ay səhvdir');
+    const { grace, rows, deductions } = await payMonth(db, month);
+    return json({ month, grace, rows, deductions });
+  }
+  if (p === '/api/admin/pay/settings' && m === 'POST') {
+    const g = Number(body.grace);
+    if (!Number.isInteger(g) || g < 0 || g > 120) return err('Güzəşt 0–120 dəqiqə olmalıdır');
+    await db.prepare("INSERT INTO settings(key, value) VALUES('grace', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").bind(String(g)).run();
+    return json({ grace: g });
+  }
+  const pm = p.match(/^\/api\/admin\/pay\/emp\/(\d+)$/);
+  if (pm && m === 'POST') {
+    const salary_q = Math.round(Number(body.salary) * 100), hours = Number(body.hours), days = Number(body.days);
+    if (!Number.isFinite(salary_q) || salary_q < 0 || salary_q > 100000000) return err('Maaş səhvdir');
+    if (!validHHMM(body.start)) return err('İş başlama saatını 09:00 kimi yazın');
+    if (!(hours > 0 && hours <= 24)) return err('Gündəlik iş saatı 1–24 olmalıdır');
+    if (!(Number.isInteger(days) && days >= 1 && days <= 31)) return err('Ayda iş günü 1–31 olmalıdır');
+    if (!await db.prepare('SELECT 1 FROM employees WHERE id=?').bind(+pm[1]).first()) return err('İşçi tapılmadı', 404);
+    await db.prepare(`INSERT INTO pay(emp_id, salary_q, start, hours, days) VALUES(?, ?, ?, ?, ?)
+      ON CONFLICT(emp_id) DO UPDATE SET salary_q=excluded.salary_q, start=excluded.start, hours=excluded.hours, days=excluded.days`)
+      .bind(+pm[1], salary_q, body.start, hours, days).run();
+    return json({ ok: true });
+  }
+  if (p === '/api/admin/deductions' && m === 'POST') {
+    const amount_q = Math.round(Number(body.amount) * 100), reason = String(body.reason || '').trim().slice(0, 80);
+    if (!validMonth(body.month)) return err('Ay səhvdir');
+    if (!Number.isFinite(amount_q) || amount_q <= 0 || amount_q > 100000000) return err('Məbləğ səhvdir');
+    if (!reason) return err('Səbəbi yazın');
+    if (!await db.prepare('SELECT 1 FROM employees WHERE id=?').bind(+body.emp_id).first()) return err('İşçi tapılmadı', 404);
+    await db.prepare('INSERT INTO deductions(emp_id, month, amount_q, reason, created_at) VALUES(?, ?, ?, ?, ?)').bind(+body.emp_id, body.month, amount_q, reason, Date.now()).run();
+    return json({ ok: true });
+  }
+  const dm = p.match(/^\/api\/admin\/deductions\/(\d+)\/delete$/);
+  if (dm && m === 'POST') { await db.prepare('DELETE FROM deductions WHERE id=?').bind(+dm[1]).run(); return json({ ok: true }); }
+
   // Unudulmuş qeydi əlavə et (məs. çıxış). ts = unix ms
   if (p === '/api/admin/events' && m === 'POST') {
     const ts = Number(body.ts);
     if (!TYPES.includes(body.type) || !Number.isFinite(ts) || ts > Date.now() + 60e3) return err('Qeyd səhvdir');
     if (!await db.prepare('SELECT 1 FROM employees WHERE id=?').bind(+body.emp_id).first()) return err('İşçi tapılmadı', 404);
+    // rəhbər işçinin unutduğu gedişi qeyd edir: gediş son qeyddən sonra olmalıdır
+    if (body.type === 'out' && body.open) {
+      const last = await lastEvent(db, +body.emp_id);
+      if (!last || last.type === 'out') return err('İşçi hazırda işdə deyil');
+      if (ts <= last.ts) return err(`Gediş vaxtı son qeyddən (${new Date(last.ts + TZ_OFFSET).toISOString().slice(11, 16)}) sonra olmalıdır`);
+    }
     await db.prepare('INSERT INTO events(emp_id, type, ts) VALUES(?, ?, ?)').bind(+body.emp_id, body.type, ts).run();
     return json({ ok: true });
   }

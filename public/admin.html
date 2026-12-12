@@ -16,7 +16,7 @@
   --bg:#030909; --surf:#081616; --surf2:#0f2323; --line:rgba(147,173,173,.16);
   --ink:#F8FAFA; --ink2:#93ADAD; --ac:#00F4E6; --ac-ink:#030909;
   --in:#00F4E6; --in-t:rgba(0,244,230,.12);      /* gəliş / işdədir: ACCESS Cyan */
-  --bs:#FFB547; --bs-t:rgba(255,181,71,.13);     /* fasilə: kəhrəba */
+  --bs:#FF6B5E; --bs-t:rgba(255,107,94,.15);     /* fasilədədir: qırmızı (sahib istədi) */
   --be:#7AB0FF; --be-t:rgba(122,176,255,.13);    /* fasilədən qayıt: göy */
   --out:#FF6B5E; --out-t:rgba(255,107,94,.13);   /* gediş / xəta: qırmızımtıl */
 }
@@ -60,6 +60,7 @@ tr:last-child td{border-bottom:0}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
 label{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--ink2)}
 input,select{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);min-width:0;color-scheme:dark}
+input:disabled{opacity:.55}
 input:focus,select:focus{outline:none;border-color:var(--ac)}
 .grow{flex:1;min-width:180px}
 .off td{opacity:.5}
@@ -77,12 +78,29 @@ input:focus,select:focus{outline:none;border-color:var(--ac)}
 .ok{color:var(--in);font-weight:700}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--surf2);color:var(--ink);border:1px solid var(--ac);padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;transition:.2s;pointer-events:none}
 .toast.on{opacity:1}
-dialog{border:0;border-radius:20px;padding:22px;width:min(360px,calc(100% - 28px));text-align:center;color:var(--ink);background:var(--surf);border:1px solid var(--line)}
+dialog{margin:auto;border:0;border-radius:20px;padding:22px;width:min(360px,calc(100% - 28px));text-align:center;color:var(--ink);background:var(--surf);border:1px solid var(--line)}
 dialog::backdrop{background:rgba(0,0,0,.72)}
 .cam{width:230px;height:230px;margin:16px auto 12px;border-radius:50%;overflow:hidden;background:#000;box-shadow:0 0 0 5px var(--line)}
 .cam.ok{box-shadow:0 0 0 5px var(--in)}
 .cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .fdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--out)}.fdot.on{background:var(--in)}
+.money{font-variant-numeric:tabular-nums;white-space:nowrap}
+.neg{color:var(--out);font-weight:700}
+.net{font-weight:900;color:var(--ac)}
+tfoot td{font-weight:900;border-top:1px solid var(--line)}
+dialog .row{text-align:left}
+dialog label{text-align:left}
+.days{display:flex;gap:6px}
+.day{width:44px;height:38px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink2);font-weight:700;font-size:13px;cursor:pointer;transition:background .12s,transform .08s}
+.day:active{transform:scale(.94)}
+.day.on{background:var(--in-t);border-color:var(--ac);color:var(--ac)}
+.day.off{background:var(--out-t);border-color:transparent;color:var(--out)}
+.day.today{outline:2px solid var(--ink);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;font-weight:700;font-size:13px}
+.chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.chip.ok{background:var(--in-t);color:var(--in)}.chip.no{background:var(--out-t);color:var(--out)}
+.big{font-size:15px;font-weight:700}
 [hidden]{display:none!important}
 /* çap: yalnız QR vərəqi */
 #print{display:none}
@@ -104,14 +122,15 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
 <header class="head"><div class="head-in">
   <div class="brand"><div style="display:flex;align-items:center;gap:14px"><img class="logo" src="/brand/df-access.png" width="180" height="27" alt="DF ACCESS"><i class="sep"></i><b>İdarə paneli</b></div><span id="today"></span></div>
   <nav class="tabs" id="tabs">
-    <button data-tab="live" class="on">İndi</button><button data-tab="report">Hesabat</button><button data-tab="emps">İşçilər</button><button data-tab="qr">QR kod</button><button data-tab="wifi">Wi-Fi</button>
+    <button data-tab="live" class="on">İndi</button><button data-tab="report">Hesabat</button><button data-tab="pay">Əməkhaqqı</button><button data-tab="emps">İşçilər</button><button data-tab="pos">Vəzifələr</button><button data-tab="sched">Cədvəl</button><button data-tab="qr">QR kod</button><button data-tab="wifi">Wi-Fi</button>
   </nav>
 </div></header>
 <main>
   <section data-pane="live">
     <div class="note" id="wifiWarn" hidden><b>Məkanın Wi-Fi-ı hələ əlavə edilməyib.</b> İndi işçilər istənilən internetdən qeyd edə bilir. <button class="btn sm" onclick="openTab('wifi')">Wi-Fi-ı əlavə et</button></div>
     <div class="stats"><div class="stat s-in"><b id="cIn">0</b><span>İşdədir</span></div><div class="stat s-bs"><b id="cBs">0</b><span>Fasilədədir</span></div><div class="stat s-out"><b id="cOut">0</b><span>İşdə deyil</span></div></div>
-    <div class="panel"><h2>Bu an</h2><div class="tw"><table><thead><tr><th>İşçi</th><th>Vəziyyət</th><th>Son qeyd</th></tr></thead><tbody id="liveBody"></tbody></table></div></div>
+    <div class="panel" id="todayPanel" hidden><h2 id="todayTitle">Bu gün işləməli</h2><div class="big" id="todaySum"></div><div class="chips" id="todayChips"></div></div>
+    <div class="panel"><h2>Bu an</h2><div class="tw"><table><thead><tr><th>İşçi</th><th>Vəziyyət</th><th>Son qeyd</th><th></th></tr></thead><tbody id="liveBody"></tbody></table></div></div>
   </section>
 
   <section data-pane="report" hidden>
@@ -130,10 +149,48 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
     </div>
   </section>
 
+  <section data-pane="pay" hidden>
+    <div class="panel">
+      <form class="row" id="payForm">
+        <label>Ay<input type="month" id="payMonth" required></label>
+        <label>Gecikmə güzəşti (dəq)<input type="number" id="grace" min="0" max="120" step="1" style="width:130px"></label>
+        <button class="btn">Göstər</button>
+        <button type="button" class="btn soft" id="payCsv">Excel (CSV)</button>
+      </form>
+      <p class="muted" style="margin-top:10px">Ödəniləcək = aylıq maaş − gecikmə − erkən gediş − digər tutulmalar. Günün ilk gəlişi iş başlama saatından güzəştdən çox gecdirsə, bütün gecikmə dəqiqələri tutulur; son gedişi iş bitmə saatından güzəştdən çox tezdirsə, tez getdiyi dəqiqələr tutulur. Dəqiqənin qiyməti = maaş ÷ (ayda iş günü × gündəlik saat × 60).</p>
+    </div>
+    <div class="panel">
+      <div class="tw"><table><thead><tr><th>İşçi</th><th>Maaş</th><th>Gəldiyi gün</th><th>Gecikmə</th><th>Gecikmə tutulması</th><th>Erkən gediş</th><th>Digər tutulmalar</th><th>Ödəniləcək</th><th></th></tr></thead>
+        <tbody id="payBody"></tbody><tfoot id="payFoot"></tfoot></table></div>
+    </div>
+    <div class="panel"><h2>Tutulmalar (<span id="dedMonth"></span>)</h2>
+      <div class="tw"><table><thead><tr><th>Tarix</th><th>İşçi</th><th>Səbəb</th><th>Məbləğ</th><th></th></tr></thead><tbody id="dedBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section data-pane="pos" hidden>
+    <div class="panel"><h2 id="posTitle">Vəzifə əlavə et</h2>
+      <form class="row" id="posForm"><input type="hidden" id="posId">
+        <label class="grow">Vəzifə<input id="posName" required maxlength="40" placeholder="Məs. Ofisiant"></label>
+        <label>İş başlayır<input id="posStart" type="time" required value="09:00"></label>
+        <label>İş bitir<input id="posEnd" type="time" required value="18:00"></label>
+        <button class="btn" id="posSave">Əlavə et</button><button type="button" class="btn soft" id="posCancel" hidden>Ləğv et</button></form>
+      <p class="muted" style="margin-top:10px">İşçiyə vəzifəni «İşçilər» bölməsində seçin. Gecikmə vəzifənin başlama saatına görə, əməkhaqqında dəqiqənin qiyməti isə vəzifənin gündəlik saatına görə hesablanır. Bitmə saatı başlamadan tezdirsə, gecə növbəsi sayılır (məs. 22:00–06:00).</p>
+    </div>
+    <div class="panel"><h2>Vəzifələr</h2><div class="tw"><table><thead><tr><th>Vəzifə</th><th>İş saatı</th><th>Gündə</th><th>İşçi</th><th></th></tr></thead><tbody id="posBody"></tbody></table></div></div>
+  </section>
+
+  <section data-pane="sched" hidden>
+    <div class="panel"><h2>Həftəlik iş cədvəli</h2>
+      <p class="muted">Günə toxunun: <b style="color:var(--ac)">iş günü</b> ↔ <b style="color:var(--out)">istirahət</b>. Cədvəl hər həftə təkrarlanır. «İndi» bölməsində bu gün kimin gəlməli olduğu, əməkhaqqında isə ayda iş günü və gəlmədiyi günlər bu cədvəldən hesablanır.</p>
+    </div>
+    <div class="panel"><div class="tw"><table><thead><tr><th>İşçi</th><th>Günlər</th><th>Həftədə</th><th></th></tr></thead><tbody id="schedBody"></tbody></table></div></div>
+  </section>
+
   <section data-pane="emps" hidden>
     <div class="panel"><h2>İşçi əlavə et</h2>
       <form class="row" id="addForm"><label class="grow">Ad, soyad<input id="nName" required maxlength="60" placeholder="Məs. Aysel Məmmədova"></label>
-        <label class="grow">Vəzifə<input id="nRole" maxlength="40" placeholder="Məs. Ofisiant"></label><button class="btn">Əlavə et</button></form>
+        <label class="grow">Vəzifə<select id="nRole"></select></label><button class="btn">Əlavə et</button></form>
       <p class="muted" style="margin-top:10px">Hər işçiyə 4 rəqəmli PIN avtomatik verilir. PIN-i yalnız işçinin özünə deyin. Sonra «Üzü çək» ilə işçinin üzünü qeydə alın və ya «Link» ilə işçiyə şəxsi link göndərin: işçi linki öz telefonunda açıb üzünü özü çəkir (link 24 saat və bir dəfə işləyir). Üzü qeydə alınmayan işçi qeyd edə bilmir. Görünüş dəyişəndə (saqqal, eynək, saç) «Görünüş əlavə et» və ya yeni link ilə əlavə görünüş çəkin: köhnələri də qalır, sistem uyğun gələnini qəbul edir. Hər uğurlu qeyddə sistem son görünüşü özü də öyrənir. Hamısını sıfırlamaq üçün «Üzü sil».</p>
     </div>
     <div class="panel"><h2>İşçilər</h2><div class="tw"><table><thead><tr><th>Ad</th><th>Vəzifə</th><th>PIN</th><th>Üz</th><th></th></tr></thead><tbody id="empBody"></tbody></table></div></div>
@@ -172,6 +229,36 @@ dialog::backdrop{background:rgba(0,0,0,.72)}
     <button class="btn" id="lkCopy">Kopyala</button><button class="btn soft" id="lkShare" hidden>Göndər</button><button class="btn soft" id="lkClose">Bağla</button>
   </div>
 </dialog>
+<dialog id="outDlg">
+  <h2 id="odName" style="margin:0 0 6px"></h2>
+  <p class="muted" id="odInfo"></p>
+  <form id="odForm" style="display:grid;gap:12px;margin-top:14px">
+    <label>İşçi neçədə gedib?<input id="odTime" type="time" required></label>
+    <p class="muted" id="odHint" style="text-align:left;min-height:20px"></p>
+    <div class="row" style="justify-content:center"><button class="btn">Gedişi qeyd et</button><button type="button" class="btn soft" onclick="this.closest('dialog').close()">Bağla</button></div>
+  </form>
+</dialog>
+<dialog id="payDlg">
+  <h2 id="pdName" style="margin:0 0 14px"></h2>
+  <form id="pdForm" style="display:grid;gap:12px">
+    <label>Aylıq maaş (AZN)<input id="pdSalary" type="number" min="0" step="0.01" required></label>
+    <label>İş başlama saatı<input id="pdStart" type="time" required></label>
+    <div class="row"><label class="grow" style="min-width:0">Gündəlik iş saatı<input id="pdHours" type="number" min="1" max="24" step="0.5" required></label>
+      <label class="grow" style="min-width:0">Ayda iş günü<input id="pdDays" type="number" min="1" max="31" step="1" required></label></div>
+    <p class="muted" id="pdPos" style="text-align:left"></p>
+    <p class="muted" id="pdRate" style="text-align:left;min-height:20px"></p>
+    <div class="row" style="justify-content:center"><button class="btn">Yadda saxla</button><button type="button" class="btn soft" onclick="this.closest('dialog').close()">Bağla</button></div>
+  </form>
+</dialog>
+<dialog id="dedDlg">
+  <h2 id="ddName" style="margin:0 0 14px"></h2>
+  <form id="ddForm" style="display:grid;gap:12px">
+    <label>Məbləğ (AZN)<input id="ddAmount" type="number" min="0.01" step="0.01" required></label>
+    <label>Səbəb<input id="ddReason" maxlength="80" required placeholder="Məs. Avans, cərimə, borc" list="ddReasons"></label>
+    <datalist id="ddReasons"><option value="Avans"><option value="Cərimə"><option value="Borc"><option value="Zərər"></datalist>
+    <div class="row" style="justify-content:center"><button class="btn">Tutulma əlavə et</button><button type="button" class="btn soft" onclick="this.closest('dialog').close()">Bağla</button></div>
+  </form>
+</dialog>
 <dialog id="faceDlg">
   <h2 id="fdName" style="margin:0"></h2>
   <p class="muted">İşçi kameraya düz baxsın, başını azca sağa-sola çevirsin</p>
@@ -197,6 +284,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 const bakuToday = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
 const LABEL = { none: ['Hələ gəlməyib', 'var(--ink2)', 'var(--surf2)'], out: ['Gedib', 'var(--ink2)', 'var(--surf2)'], in: ['İşdədir', 'var(--in)', 'var(--in-t)'],
   break_end: ['İşdədir', 'var(--in)', 'var(--in-t)'], break_start: ['Fasilədədir', 'var(--bs)', 'var(--bs-t)'] };
+LABEL.off = ['İstirahətdə', 'var(--ink2)', 'var(--surf2)'];
 const tag = (st) => { const [l, c, b] = LABEL[st]; return `<span class="tag" style="color:${c};background:${b}">${l}</span>`; };
 const toast = (t) => { $('toast').textContent = t; $('toast').classList.add('on'); setTimeout(() => $('toast').classList.remove('on'), 2200); };
 
@@ -216,7 +304,7 @@ $('tabs').onclick = (e) => { const t = e.target.dataset.tab; if (t) openTab(t); 
 function openTab(t) {
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('[data-pane]').forEach((p) => p.hidden = p.dataset.pane !== t);
-  ({ live: loadLive, report: loadReport, emps: loadEmps, qr: loadQr, wifi: loadNets })[t]();
+  ({ live: loadLive, report: loadReport, pay: loadPay, emps: loadEmps, pos: loadPos, sched: loadSched, qr: loadQr, wifi: loadNets })[t]();
 }
 
 // ---- İndi
@@ -227,18 +315,57 @@ async function loadLive() {
   $('liveBody').innerHTML = j.rows.map((r) => {
     let st = r.state;
     if ((st === 'out' || st === 'none') && r.ts && new Date(r.ts + 4 * 3600e3).toISOString().slice(0, 10) !== j.today) st = 'none';
+    if (st === 'none' && r.work === false) st = 'off';
     if (st === 'in' || st === 'break_end') a++; else if (st === 'break_start') b++;
-    return `<tr><td><b>${esc(r.name)}</b><div class="muted">${esc(r.role)}</div></td><td>${tag(st)}</td><td class="muted">${r.ts ? fD(r.ts) + ', ' + fT(r.ts) : '—'}</td></tr>`;
-  }).join('') || '<tr><td colspan="3" class="muted">Hələ işçi yoxdur. «İşçilər» bölməsindən əlavə edin.</td></tr>';
+    return `<tr><td><b>${esc(r.name)}</b><div class="muted">${esc(r.role)}</div></td><td>${tag(st)}</td><td class="muted">${r.ts ? fD(r.ts) + ', ' + fT(r.ts) : '—'}</td>
+      <td style="text-align:right">${['in', 'break_start', 'break_end'].includes(r.state) ? `<button class="btn sm soft" data-out="${r.id}">Gedişi qeyd et</button>` : ''}</td></tr>`;
+  }).join('') || '<tr><td colspan="4" class="muted">Hələ işçi yoxdur. «İşçilər» bölməsindən əlavə edin.</td></tr>';
+  LIVE = j.rows;
+  // gəlib = bu gün gəliş qeydi var, ya da dünəndən (gecə növbəsi) hələ işdə/fasilədədir
+  for (const r of j.rows) r.came = !!r.came || ['in', 'break_start', 'break_end'].includes(r.state);
+  const exp = j.rows.filter((r) => r.work === true), came = exp.filter((r) => r.came);
+  $('todayPanel').hidden = !j.rows.some((r) => r.work !== null);
+  { const d = baku(j.now); $('todayTitle').textContent = `Bu gün işləməli · ${HG[d.getUTCDay()]}`; }
+  $('todaySum').innerHTML = `${exp.length} nəfər · <span style="color:var(--in)">gəlib ${came.length}</span> · <span style="color:var(--out)">gəlməyib ${exp.length - came.length}</span>`
+    + (j.rows.some((r) => r.work === null) ? ` <span class="muted">· cədvəlsiz ${j.rows.filter((r) => r.work === null).length}</span>` : '');
+  $('todayChips').innerHTML = exp.sort((x, y) => x.came - y.came).map((r) => `<span class="chip ${r.came ? 'ok' : 'no'}">${esc(r.name)}</span>`).join('') || '<span class="muted">Bu gün heç kimin iş günü deyil.</span>';
   $('cIn').textContent = a; $('cBs').textContent = b; $('cOut').textContent = j.rows.length - a - b;
 }
 setInterval(() => { if (!$('app').hidden && !document.querySelector('[data-pane="live"]').hidden) loadLive().catch(() => {}); }, 30000);
 
+// ---- Rəhbər unudulmuş gedişi qeyd edir (işçi vaxtında gedib, amma qeyd etməyib)
+let LIVE = [], outEmp = null;
+$('liveBody').onclick = (e) => {
+  const id = e.target.dataset.out; if (!id) return;
+  outEmp = LIVE.find((r) => r.id == id);
+  $('odName').textContent = `${outEmp.name} · gediş`;
+  $('odInfo').textContent = `Son qeyd: ${fD(outEmp.ts)}, ${fT(outEmp.ts)}` + (outEmp.end ? ` · iş ${outEmp.end}-da bitir` : '');
+  $('odTime').value = outEmp.end || fT(Date.now()); odHint(); $('outDlg').showModal(); $('odTime').focus();
+};
+// seçilən saat: bu gün həmin saat; gələcəkdədirsə dünən (gecə növbəsi)
+const odTs = () => { const [h, m] = $('odTime').value.split(':'); let ts = Date.parse(`${bakuToday()}T${h}:${m}:00+04:00`); if (ts > Date.now()) ts -= 86400e3; return ts; };
+function odHint() {
+  if (!outEmp || !$('odTime').value) return;
+  const ts = odTs();
+  $('odHint').innerHTML = ts <= outEmp.ts ? '<span class="warn">Bu saat son qeyddən əvvəldir</span>'
+    : `${fD(ts)}, ${fT(ts)} kimi qeyd olunacaq.` + (outEmp.end && $('odTime').value < outEmp.end ? ' <span class="warn">Bitmə saatından tezdir: fərq maaşdan tutulacaq.</span>' : '');
+}
+$('odTime').oninput = odHint;
+$('odForm').onsubmit = async (e) => {
+  e.preventDefault();
+  await api('/api/admin/events', { emp_id: outEmp.id, type: 'out', ts: odTs(), open: true });
+  $('outDlg').close(); toast(`${outEmp.name}: gediş qeyd edildi`); loadLive();
+};
+
 // ---- İşçilər
-let EMPS = [];
+let EMPS = [], POS = [];
+// vəzifə seçimi: siyahıda olmayan köhnə mətn vəzifəsi də itməsin
+const posOpts = (cur) => '<option value="">— Vəzifəsiz —</option>' + POS.map((x) => `<option value="${esc(x.name)}" ${x.name === cur ? 'selected' : ''}>${esc(x.name)} · ${x.start}–${x.end}</option>`).join('')
+  + (cur && !POS.some((x) => x.name === cur) ? `<option value="${esc(cur)}" selected>${esc(cur)} (saatı yoxdur)</option>` : '');
 async function loadEmps() {
-  EMPS = await api('/api/admin/employees');
-  $('empBody').innerHTML = EMPS.map((e) => `<tr class="${e.active ? '' : 'off'}"><td><b>${esc(e.name)}</b>${e.active ? '' : ' <span class="muted">(deaktiv)</span>'}</td><td class="muted">${esc(e.role)}</td>
+  [EMPS, POS] = await Promise.all([api('/api/admin/employees'), api('/api/admin/positions')]);
+  if (!$('nRole').matches(':focus')) $('nRole').innerHTML = posOpts('');
+  $('empBody').innerHTML = EMPS.map((e) => `<tr class="${e.active ? '' : 'off'}"><td><b>${esc(e.name)}</b>${e.active ? '' : ' <span class="muted">(deaktiv)</span>'}</td><td><select data-role="${e.id}" style="max-width:220px">${posOpts(e.role)}</select></td>
     <td><span class="pin">${e.pin}</span></td><td style="white-space:nowrap"><span class="fdot ${e.hasFace ? 'on' : ''}"></span>${e.hasFace ? 'Var' : '<span style="color:var(--out);font-weight:700">Yoxdur</span>'}</td><td style="text-align:right;white-space:nowrap">
     <button class="btn sm ${e.hasFace ? 'soft' : ''}" data-a="face" data-id="${e.id}">${e.hasFace ? 'Görünüş əlavə et' : 'Üzü çək'}</button>
     ${e.active ? `<button class="btn sm soft" data-a="link" data-id="${e.id}">Link</button>` : ''}
@@ -250,7 +377,13 @@ async function loadEmps() {
 $('addForm').onsubmit = async (e) => {
   e.preventDefault();
   const r = await api('/api/admin/employees', { name: $('nName').value, role: $('nRole').value });
-  $('nName').value = $('nRole').value = ''; toast(`${r.name} əlavə edildi · PIN ${r.pin}`); loadEmps();
+  $('nName').value = ''; $('nRole').value = ''; toast(`${r.name} əlavə edildi · PIN ${r.pin}`); loadEmps();
+};
+$('empBody').onchange = async (e) => {
+  const id = e.target.dataset.role; if (!id) return;
+  const emp = EMPS.find((x) => x.id == id);
+  await api(`/api/admin/employees/${id}`, { name: emp.name, role: e.target.value });
+  toast(`${emp.name}: ${e.target.value || 'vəzifəsiz'}`); loadEmps();
 };
 $('empBody').onclick = async (e) => {
   const b = e.target.closest('button'); if (!b) return;
@@ -260,6 +393,61 @@ $('empBody').onclick = async (e) => {
   if (b.dataset.a === 'pin') { if (!confirm(`${emp.name} üçün yeni PIN yaradılsın? Köhnə PIN işləməyəcək.`)) return; await api(`/api/admin/employees/${emp.id}`, { resetPin: true }); }
   else { if (b.dataset.v === '0' && !confirm(`${emp.name} deaktiv edilsin? Qeydləri hesabatda qalır.`)) return; await api(`/api/admin/employees/${emp.id}`, { active: +b.dataset.v }); }
   loadEmps();
+};
+
+// ---- Vəzifələr
+const hrs = (h) => `${Math.floor(h)} s${h % 1 ? ` ${Math.round(h % 1 * 60)} dəq` : ''}`;
+async function loadPos() {
+  POS = await api('/api/admin/positions');
+  $('posBody').innerHTML = POS.map((x) => `<tr><td><b>${esc(x.name)}</b></td><td class="money">${x.start} – ${x.end}${x.end < x.start ? ' <span class="muted">(gecə)</span>' : ''}</td>
+    <td>${hrs(x.hours)}</td><td>${x.n || '<span class="muted">0</span>'}</td>
+    <td style="text-align:right;white-space:nowrap"><button class="btn sm soft" data-pe="${x.id}">Dəyiş</button> <button class="btn sm red" data-pd="${x.id}">Sil</button></td></tr>`).join('')
+    || '<tr><td colspan="5" class="muted">Hələ vəzifə yoxdur. Yuxarıdan əlavə edin.</td></tr>';
+}
+function posReset() { $('posId').value = ''; $('posForm').reset(); $('posStart').value = '09:00'; $('posEnd').value = '18:00'; $('posTitle').textContent = 'Vəzifə əlavə et'; $('posSave').textContent = 'Əlavə et'; $('posCancel').hidden = true; }
+$('posCancel').onclick = posReset;
+$('posForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const id = $('posId').value;
+  await api(`/api/admin/positions${id ? '/' + id : ''}`, { name: $('posName').value, start: $('posStart').value, end: $('posEnd').value });
+  toast(id ? 'Vəzifə yeniləndi' : 'Vəzifə əlavə edildi'); posReset(); loadPos();
+};
+$('posBody').onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const x = POS.find((v) => v.id == (b.dataset.pe || b.dataset.pd));
+  if (b.dataset.pe) {
+    $('posId').value = x.id; $('posName').value = x.name; $('posStart').value = x.start; $('posEnd').value = x.end;
+    $('posTitle').textContent = `Vəzifəni dəyiş: ${x.name}`; $('posSave').textContent = 'Yadda saxla'; $('posCancel').hidden = false; $('posName').focus();
+  } else {
+    if (!confirm(`«${x.name}» vəzifəsi silinsin?`)) return;
+    await api(`/api/admin/positions/${x.id}/delete`, {}); toast('Vəzifə silindi'); loadPos();
+  }
+};
+
+// ---- Həftəlik cədvəl (week: 7 simvol B.e.→B., '1' iş günü)
+const WD = ['B.e.', 'Ç.a.', 'Ç.', 'C.a.', 'C.', 'Ş.', 'B.'];
+let SCHED = [];
+async function loadSched() {
+  SCHED = await api('/api/admin/schedule');
+  const ti = (baku(Date.now()).getUTCDay() + 6) % 7;
+  $('schedBody').innerHTML = SCHED.map((e) => `<tr><td><b>${esc(e.name)}</b><div class="muted">${esc(e.role)}</div></td>
+    <td><div class="days">${WD.map((w, i) => `<button class="day ${e.week ? (e.week[i] === '1' ? 'on' : 'off') : ''} ${i === ti ? 'today' : ''}" data-e="${e.id}" data-i="${i}" title="${e.week ? (e.week[i] === '1' ? 'İş günü' : 'İstirahət') : 'Cədvəl yoxdur'}">${w}</button>`).join('')}</div></td>
+    <td>${e.week ? `${[...e.week].filter((c) => c === '1').length} gün iş · ${[...e.week].filter((c) => c === '0').length} istirahət` : '<span class="muted">Cədvəl yoxdur</span>'}</td>
+    <td style="text-align:right;white-space:nowrap"><button class="btn sm soft" data-q="1111110" data-e="${e.id}">6/1</button> <button class="btn sm soft" data-q="1111100" data-e="${e.id}">5/2</button>
+      ${e.week ? `<button class="btn sm red" data-q="" data-e="${e.id}">Sil</button>` : ''}</td></tr>`).join('')
+    || '<tr><td colspan="4" class="muted">Hələ işçi yoxdur.</td></tr>';
+}
+$('schedBody').onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const emp = SCHED.find((x) => x.id == b.dataset.e);
+  let week;
+  if (b.dataset.q !== undefined) {
+    if (!b.dataset.q && !confirm(`${emp.name}: cədvəl silinsin?`)) return;
+    week = b.dataset.q || null;
+  } else {
+    const w = [...(emp.week || '0000000')]; w[b.dataset.i] = w[b.dataset.i] === '1' ? '0' : '1'; week = w.join('');
+  }
+  await api(`/api/admin/schedule/${emp.id}`, { week }); loadSched();
 };
 
 // ---- Şəxsi üz qeydiyyatı linki
@@ -332,6 +520,86 @@ $('csv').onclick = () => {
   const csv = '﻿' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
   a.download = `hesabat_${$('from').value}_${$('to').value}.csv`; a.click();
+};
+
+// ---- Əməkhaqqı (məbləğlər serverdən qəpiklə gəlir)
+// 1 040,50 ₼ (brauzerlərin az-AZ dəstəyi zəifdir, əl ilə)
+const azn = (q) => { const [i, f] = (Math.abs(q) / 100).toFixed(2).split('.'); return (q < 0 ? '−' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + f + ' ₼'; };
+let PAY = null, payEmp = null;
+async function loadPay() {
+  if (!$('payMonth').value) $('payMonth').value = bakuToday().slice(0, 7);
+  PAY = await api(`/api/admin/pay?month=${$('payMonth').value}`);
+  $('grace').value = PAY.grace;
+  const [y, mo] = PAY.month.split('-'); $('dedMonth').textContent = `${AY[mo - 1]} ${y}`;
+  $('payBody').innerHTML = PAY.rows.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="muted">${esc(r.role)} · ${r.start}-dan${r.pos ? '' : ' (öz saatı)'}</div></td>
+    <td class="money">${r.set ? azn(r.salary_q) : '<span class="warn">Təyin edilməyib</span>'}</td>
+    <td>${r.week ? `${r.workDays} / ${r.days}` : r.workDays}${r.missed?.length ? `<div class="neg" title="${r.missed.map((d) => d.slice(8)).join(', ')}">gəlmədi: ${r.missed.length}</div>` : ''}</td>
+    <td>${r.lates.length ? `<span title="${esc(r.lates.map((l) => `${l.date.slice(8)}: ${l.min} dəq`).join(', '))}">${r.lates.length} dəfə · ${r.late_min} dəq</span>` : '<span class="muted">—</span>'}</td>
+    <td class="money">${r.late_q ? `<span class="neg">−${azn(r.late_q)}</span>` : '<span class="muted">—</span>'}</td>
+    <td class="money">${r.earlies.length ? `<span title="${esc(r.earlies.map((l) => `${l.date.slice(8)}: ${l.min} dəq`).join(', '))}">${r.earlies.length} dəfə · ${r.early_min} dəq</span><div class="neg">−${azn(r.early_q)}</div>` : '<span class="muted">—</span>'}</td>
+    <td class="money">${r.manual_q ? `<span class="neg">−${azn(r.manual_q)}</span>` : '<span class="muted">—</span>'}</td>
+    <td class="money">${r.set ? `<span class="${r.net_q < 0 ? 'neg' : 'net'}">${azn(r.net_q)}</span>` : '<span class="muted">—</span>'}</td>
+    <td style="text-align:right;white-space:nowrap"><button class="btn sm soft" data-p="set" data-id="${r.emp_id}">Maaş</button>
+      <button class="btn sm red" data-p="ded" data-id="${r.emp_id}">Tutulma</button></td></tr>`).join('')
+    || '<tr><td colspan="9" class="muted">Hələ işçi yoxdur.</td></tr>';
+  const sum = (k) => PAY.rows.reduce((a, r) => a + r[k], 0);
+  $('payFoot').innerHTML = PAY.rows.length ? `<tr><td>Cəmi</td><td class="money">${azn(sum('salary_q'))}</td><td></td><td></td>
+    <td class="money">−${azn(sum('late_q'))}</td><td class="money">−${azn(sum('early_q'))}</td><td class="money">−${azn(sum('manual_q'))}</td><td class="money net">${azn(sum('net_q'))}</td><td></td></tr>` : '';
+  const nm = Object.fromEntries(PAY.rows.map((r) => [r.emp_id, r.name]));
+  $('dedBody').innerHTML = PAY.deductions.slice().reverse().map((d) => `<tr><td>${fD(d.created_at)}</td><td><b>${esc(nm[d.emp_id] ?? '?')}</b></td>
+    <td>${esc(d.reason)}</td><td class="money neg">−${azn(d.amount_q)}</td>
+    <td style="text-align:right"><button class="btn sm red" data-del="${d.id}">Sil</button></td></tr>`).join('')
+    || '<tr><td colspan="5" class="muted">Bu ay tutulma yoxdur.</td></tr>';
+}
+$('payForm').onsubmit = async (e) => {
+  e.preventDefault();
+  if (PAY && +$('grace').value !== PAY.grace) { await api('/api/admin/pay/settings', { grace: +$('grace').value }); toast('Güzəşt yadda saxlanıldı'); }
+  loadPay();
+};
+$('payBody').onclick = (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  payEmp = PAY.rows.find((r) => r.emp_id == b.dataset.id);
+  if (b.dataset.p === 'set') {
+    $('pdName').textContent = `${payEmp.name} · maaş`;
+    $('pdSalary').value = payEmp.set ? payEmp.salary_q / 100 : ''; $('pdStart').value = payEmp.start; $('pdHours').value = payEmp.hours; $('pdDays').value = payEmp.days;
+    const fromPos = !!payEmp.pos; $('pdStart').disabled = $('pdHours').disabled = fromPos; $('pdDays').disabled = !!payEmp.week;
+    $('pdPos').textContent = fromPos ? `İş saatı «${payEmp.role}» vəzifəsindən: ${payEmp.pos}. Dəyişmək üçün «Vəzifələr» bölməsinə keçin.` : '';
+    if (payEmp.week) $('pdPos').textContent += ` Ayda iş günü cədvəldən: ${payEmp.days}.`;
+    pdRate(); $('payDlg').showModal(); $('pdSalary').focus();
+  } else {
+    $('ddName').textContent = `${payEmp.name} · tutulma (${$('dedMonth').textContent})`;
+    $('ddAmount').value = $('ddReason').value = ''; $('dedDlg').showModal(); $('ddAmount').focus();
+  }
+};
+function pdRate() {
+  const s = +$('pdSalary').value, h = +$('pdHours').value, d = +$('pdDays').value;
+  $('pdRate').textContent = s > 0 && h > 0 && d > 0 ? `1 dəqiqə gecikmə = ${(s / (d * h * 60)).toFixed(4).replace('.', ',')} ₼ · 1 saat = ${(s / (d * h)).toFixed(2).replace('.', ',')} ₼` : '';
+}
+['pdSalary', 'pdHours', 'pdDays'].forEach((id) => $(id).oninput = pdRate);
+$('pdForm').onsubmit = async (e) => {
+  e.preventDefault();
+  await api(`/api/admin/pay/emp/${payEmp.emp_id}`, { salary: $('pdSalary').value, start: $('pdStart').value, hours: $('pdHours').value, days: +$('pdDays').value });
+  $('payDlg').close(); toast(`${payEmp.name}: maaş yadda saxlanıldı`); loadPay();
+};
+$('ddForm').onsubmit = async (e) => {
+  e.preventDefault();
+  await api('/api/admin/deductions', { emp_id: payEmp.emp_id, month: PAY.month, amount: $('ddAmount').value, reason: $('ddReason').value });
+  $('dedDlg').close(); toast('Tutulma əlavə edildi'); loadPay();
+};
+$('dedBody').onclick = async (e) => {
+  const id = e.target.dataset.del; if (!id) return;
+  const d = PAY.deductions.find((x) => x.id == id);
+  if (!confirm(`${azn(d.amount_q)} «${d.reason}» tutulması silinsin?`)) return;
+  await api(`/api/admin/deductions/${id}/delete`, {}); toast('Tutulma silindi'); loadPay();
+};
+$('payCsv').onclick = () => {
+  if (!PAY) return;
+  const n = (q) => (q / 100).toFixed(2).replace('.', ',');
+  const rows = [['İşçi', 'Vəzifə', 'Maaş', 'İş günü', 'Gecikmə (dəfə)', 'Gecikmə (dəq)', 'Gecikmə tutulması', 'Erkən gediş (dəq)', 'Erkən gediş tutulması', 'Digər tutulmalar', 'Ödəniləcək', 'Gəlmədiyi günlər']].concat(PAY.rows.map((r) => [
+    r.name, r.role, n(r.salary_q), r.week ? `${r.workDays}/${r.days}` : r.workDays, r.lates.length, r.late_min, n(r.late_q), r.early_min, n(r.early_q), n(r.manual_q), n(r.net_q), r.missed?.length ?? '']));
+  const csv = '\ufeff' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `emekhaqqi_${PAY.month}.csv`; a.click();
 };
 
 // ---- Wi-Fi

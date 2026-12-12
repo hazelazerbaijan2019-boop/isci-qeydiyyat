@@ -78,3 +78,59 @@ export const learn = (f, probe) => {
 // Canlılıq yoxlaması: hər dəfə təsadüfi 2 fərqli hərəkət
 export const MOVES = ['left', 'right', 'mouth', 'blink'];
 export const pickMoves = (rnd) => { const a = [...MOVES]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, 2); };
+
+// ---- Əməkhaqqı: aylıq sabit maaş − gecikmə tutulması − əl ilə tutulmalar. Məbləğlər qəpiklə (tam ədəd).
+export const validMonth = (ym) => /^\d{4}-(0[1-9]|1[0-2])$/.test(String(ym));
+export const validHHMM = (t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(t));
+// Ayın ilk və son günü (YYYY-MM-DD)
+export const monthRange = (ym) => { const [y, m] = ym.split('-').map(Number); return [`${ym}-01`, new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)]; };
+
+// Gecikmələr: hər günün İLK gəlişi iş başlama saatından güzəştdən çox gecdirsə, bütün gecikmə dəqiqələri sayılır.
+// shiftRows: shifts() nəticəsi (date = Bakı günü, in = ms); start = "09:00"; grace = dəqiqə
+export function lates(shiftRows, start, grace) {
+  const [h, mi] = start.split(':').map(Number);
+  const first = new Map();
+  for (const s of shiftRows) if (!first.has(s.date) || s.in < first.get(s.date)) first.set(s.date, s.in);
+  const out = [];
+  for (const [date, inTs] of first) {
+    const due = Date.parse(date + 'T00:00:00Z') - TZ_OFFSET + (h * 60 + mi) * 60e3;
+    const min = Math.floor((inTs - due) / 60e3);
+    if (min > grace) out.push({ date, min });
+  }
+  return out.sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+// Erkən gedişlər: hər günün SON gedişi iş bitmə vaxtından (start + hours) güzəştdən çox tez olubsa, bütün tez getdiyi dəqiqələr.
+// Gecə növbəsində bitmə ertəsi günə düşür (start + hours avtomatik keçir). Gedişi olmayan (açıq) növbə sayılmır.
+export function earlies(shiftRows, start, hours, grace) {
+  const [h, mi] = start.split(':').map(Number);
+  const last = new Map();
+  for (const s of shiftRows) if (s.out && (!last.has(s.date) || s.out > last.get(s.date))) last.set(s.date, s.out);
+  const out = [];
+  for (const [date, outTs] of last) {
+    const due = Date.parse(date + 'T00:00:00Z') - TZ_OFFSET + (h * 60 + mi) * 60e3 + hours * 3600e3;
+    const min = Math.floor((due - outTs) / 60e3);
+    if (min > grace) out.push({ date, min });
+  }
+  return out.sort((a, b) => (a.date < b.date ? -1 : 1));
+}
+
+// Dəqiqəlik dərəcə = aylıq maaş / (ayda iş günü × gündəlik iş saatı × 60)
+export function payroll({ salary_q, days, hours }, lateList, manual_q, earlyList = []) {
+  const ok = salary_q > 0 && days > 0 && hours > 0, q = (min) => (ok ? Math.round(salary_q * min / (days * hours * 60)) : 0);
+  const late_min = lateList.reduce((s, l) => s + l.min, 0), early_min = earlyList.reduce((s, l) => s + l.min, 0);
+  const late_q = q(late_min), early_q = q(early_min);
+  return { late_min, late_q, early_min, early_q, manual_q, net_q: salary_q - late_q - early_q - manual_q };
+}
+
+// ---- Vəzifələr: iş saatı start–end (Bakı vaxtı). end < start = gecə növbəsi (ertəsi gün bitir).
+export const shiftHours = (start, end) => { const m = (t) => +t.slice(0, 2) * 60 + +t.slice(3); const d = (m(end) - m(start) + 1440) % 1440; return d / 60; };
+
+// ---- Həftəlik cədvəl: 7 simvol, bazar ertəsindən bazara, '1' = iş günü, '0' = istirahət. Hər həftə təkrarlanır.
+export const validWeek = (w) => /^[01]{7}$/.test(String(w));
+const wdIdx = (date) => (new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7; // B.e. = 0
+export const isWorkDay = (week, date) => week[wdIdx(date)] === '1';
+const monthDates = (ym) => { const [a, b] = monthRange(ym), n = +b.slice(8); return Array.from({ length: n }, (_, i) => `${ym}-${String(i + 1).padStart(2, '0')}`).filter((d) => d >= a); };
+export const workDaysInMonth = (week, ym) => monthDates(ym).filter((d) => isWorkDay(week, d)).length;
+// Gəlmədiyi iş günləri: bu gündən əvvəlki iş günlərindən gəlişi olmayanlar (bu gün hələ gələ bilər)
+export const missedDays = (week, ym, attended, today) => monthDates(ym).filter((d) => d < today && isWorkDay(week, d) && !attended.has(d));

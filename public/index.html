@@ -23,12 +23,12 @@
 *{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{font-family:Lato,system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;align-items:center}
-.top{width:100%;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);padding:22px 20px 64px;text-align:center;position:relative;overflow:hidden}
+.top{flex:none;width:100%;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);padding:22px 20px 64px;text-align:center;position:relative;overflow:hidden}
 .top::after{content:"";position:absolute;inset:auto -10% -60px;height:120px;background:radial-gradient(60% 100% at 50% 0,rgba(0,244,230,.16) 0,transparent 70%)}
 .logo{display:block;height:auto;margin:0 auto 14px;position:relative;z-index:1}
 .date{font-size:14px;font-weight:700;opacity:.7;letter-spacing:.02em}
 .clock{font-size:56px;font-weight:900;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1;margin-top:4px}
-.card{width:min(420px,calc(100% - 28px));background:var(--surf);border:1px solid var(--line);border-radius:22px;margin-top:-44px;position:relative;z-index:1;
+.card{flex:none;width:min(420px,calc(100% - 28px));background:var(--surf);border:1px solid var(--line);border-radius:22px;margin-top:-44px;position:relative;z-index:1;
   box-shadow:0 18px 40px -20px rgba(0,0,0,.6);padding:24px 20px 20px}
 h1{font-size:20px;font-weight:900;text-align:center}
 .sub{color:var(--ink2);text-align:center;font-size:15px;margin-top:6px;font-weight:400}
@@ -48,6 +48,10 @@ h1{font-size:20px;font-weight:900;text-align:center}
 .hello b{font-size:20px;display:block}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;margin-top:4px}
 .pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.wk{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:-4px 0 16px}
+.wk span{text-align:center;padding:6px 0;border-radius:9px;font-size:12px;font-weight:700;background:var(--out-t);color:var(--out)}
+.wk span.on{background:var(--in-t);color:var(--ac)}
+.wk span.t{outline:2px solid var(--ink);outline-offset:1px}
 .acts{display:grid;gap:10px}
 .act{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:18px;padding:16px;font:900 19px Lato,sans-serif;text-align:left;cursor:pointer;
   transition:transform .08s,filter .15s}
@@ -71,6 +75,25 @@ h1{font-size:20px;font-weight:900;text-align:center}
 .move{display:inline-block;font-size:21px;font-weight:900;color:var(--ac);background:var(--in-t);border-radius:14px;padding:10px 16px;animation:pop .25s}
 .retry{display:block;margin:12px auto 0}
 .btn{border:0;border-radius:14px;padding:12px 20px;font:900 16px Lato,sans-serif;background:var(--ac);color:var(--ac-ink);cursor:pointer}
+.mine{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:12px;border:1px solid var(--line);border-radius:14px;background:var(--surf2);color:var(--ink);font:700 15px Lato,sans-serif;padding:13px;cursor:pointer}
+.mine svg{width:18px;height:18px;color:var(--ac)}
+.mhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.mhead b{font-size:18px;text-transform:capitalize}
+.mhead button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surf2);color:var(--ink);font:900 18px Lato,sans-serif;cursor:pointer}
+.mhead button:disabled{opacity:.3}
+.netbox{background:var(--in-t);border:1px solid rgba(0,244,230,.25);border-radius:18px;padding:16px;text-align:center}
+.netbox span{display:block;color:var(--ink2);font-size:13px;font-weight:700}
+.netbox b{display:block;font-size:34px;font-weight:900;color:var(--ac);font-variant-numeric:tabular-nums;margin:2px 0 4px;letter-spacing:-.01em}
+.netbox button{background:none;border:0;color:var(--ink2);font:700 13px Lato,sans-serif;text-decoration:underline;cursor:pointer}
+.mstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.mstats div{background:var(--surf2);border-radius:14px;padding:10px 8px;text-align:center}
+.mstats b{display:block;font-size:19px;font-weight:900;font-variant-numeric:tabular-nums}
+.mstats span{font-size:11px;font-weight:700;color:var(--ink2)}
+.mlist{list-style:none;padding:0;margin:0 0 6px}
+.mlist li{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px;font-variant-numeric:tabular-nums}
+.mlist li:last-child{border-bottom:0}
+.mlist .m{color:var(--ink2)}.mlist .neg{color:var(--out);font-weight:700}.mlist .tot{font-weight:900;color:var(--ac)}
+.mh{font-size:13px;font-weight:900;color:var(--ink2);margin:16px 0 4px;text-transform:uppercase;letter-spacing:.04em}
 .foot{color:var(--ink2);font-size:12px;margin:18px 0 24px;font-weight:700;text-align:center}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -104,7 +127,9 @@ h1{font-size:20px;font-weight:900;text-align:center}
 
   <section id="s-act" hidden>
     <div class="hello"><div class="ava" id="ava"></div><div><b id="who"></b><span class="pill" id="st"></span></div></div>
+    <div class="wk" id="wk" hidden title="Bu həftə: iş günləri və istirahət"></div>
     <div class="acts" id="acts"></div>
+    <button class="mine" data-me="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Mənim ayım</button>
     <div class="msg" id="msg2" role="alert"></div>
     <button class="back" id="cancel">Ləğv et</button>
   </section>
@@ -113,6 +138,18 @@ h1{font-size:20px;font-weight:900;text-align:center}
     <div class="done"><div class="tick" id="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
       <h1 id="doneTitle"></h1><p class="sub" id="doneName"></p><div class="t" id="doneTime"></div></div>
     <div class="bar"><i></i></div>
+    <button class="mine" data-me="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Mənim ayım</button>
+  </section>
+
+  <section id="s-me" hidden>
+    <div class="mhead"><button id="mPrev" aria-label="Əvvəlki ay">‹</button><b id="mMonth"></b><button id="mNext" aria-label="Növbəti ay">›</button></div>
+    <div class="netbox"><span>Təxmini ödəniləcək</span><b id="mNet"></b><button id="mShow">Məbləği göstər</button></div>
+    <div class="mstats"><div><b id="mDays"></b><span>İşlədiyi gün</span></div><div><b id="mLate"></b><span>Gecikmə</span></div><div><b id="mMiss"></b><span>Gəlmədiyi gün</span></div></div>
+    <div id="mMoney"></div>
+    <div id="mLates"></div>
+    <div id="mShifts"></div>
+    <p class="sub" style="font-size:12px;margin-top:12px">Təxminidir: ay bitənə qədər dəyişə bilər. Sual olarsa, rəhbərə müraciət edin.</p>
+    <button class="back" id="mBack">Bağla</button>
   </section>
 </main>
 <p class="foot">Vaxt serverdən götürülür · Bakı vaxtı</p>
@@ -134,7 +171,7 @@ const ACT = {
   out:         { t: 'Gedirəm',           d: 'İş günü bitdi',          done: 'Gedişiniz qeydə alındı',   icon: '<path d="M14 7l5 5-5 5M19 12H8M10 21H5a2 2 0 01-2-2V5a2 2 0 012-2h5"/>' },
 };
 const ST = { none: ['İşdə deyil', 'var(--ink2)', 'var(--surf2)'], out: ['İşdə deyil', 'var(--ink2)', 'var(--surf2)'],
-  in: ['İşdədir', 'var(--in)', 'var(--in-t)'], break_end: ['İşdədir', 'var(--in)', 'var(--in-t)'], break_start: ['Fasilədədir', 'var(--bs)', 'var(--bs-t)'] };
+  in: ['İşdədir', 'var(--in)', 'var(--in-t)'], break_end: ['İşdədir', 'var(--in)', 'var(--in-t)'], break_start: ['Fasilədədir', 'var(--out)', 'var(--out-t)'] };
 
 function tick() {
   const d = baku(Date.now());
@@ -143,7 +180,7 @@ function tick() {
 }
 tick(); setInterval(tick, 1000);
 
-function show(id) { for (const s of ['s-noqr', 's-pin', 's-face', 's-act', 's-done']) $(s).hidden = s !== id; }
+function show(id) { for (const s of ['s-noqr', 's-pin', 's-face', 's-act', 's-done', 's-me']) $(s).hidden = s !== id; }
 
 let pin = '', busy = false, resetTimer, face, face2, chal = [], ticket, stopCam = () => {}, scanId = 0;
 function drawDots() { [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i < pin.length)); }
@@ -231,7 +268,12 @@ async function scanFace() {
 $('fRetry').onclick = scanFace;
 $('fCancel').onclick = reset;
 
+const WD = ['B.e.', 'Ç.a.', 'Ç.', 'C.a.', 'C.', 'Ş.', 'B.'];
 function showActs(j) {
+    // həftəlik cədvəl: yaşıl = iş günü, qırmızı = istirahət, çərçivə = bu gün
+    const ti = j.today ? (new Date(j.today + 'T00:00:00Z').getUTCDay() + 6) % 7 : -1;
+    $('wk').hidden = !j.week;
+    $('wk').innerHTML = j.week ? WD.map((w, i) => `<span class="${j.week[i] === '1' ? 'on' : ''} ${i === ti ? 't' : ''}" title="${j.week[i] === '1' ? 'İş günü' : 'İstirahət'}">${w}</span>`).join('') : '';
     $('who').textContent = j.name;
     $('ava').textContent = j.name.trim()[0]?.toUpperCase() || '?';
     const [label, c, bg] = ST[j.state];
@@ -251,11 +293,54 @@ $('acts').addEventListener('click', async (e) => {
     $('doneTitle').textContent = ACT[t].done; $('doneName').textContent = j.name; $('doneTime').textContent = fmtT(j.ts);
     const bar = document.querySelector('.bar i'); bar.style.animation = 'none'; bar.offsetWidth; bar.style.animation = '';
     show('s-done'); navigator.vibrate?.(60);
-    resetTimer = setTimeout(reset, 5000);
+    ticket = j.view; // qeyddən sonra «Mənim ayım» üçün baxış bileti
+    resetTimer = setTimeout(reset, 8000);
   } catch (e) { $('msg2').textContent = e.message; } finally { busy = false; }
 });
 $('cancel').onclick = reset;
-$('s-done').onclick = reset;
+$('s-done').onclick = (e) => { if (!e.target.closest('[data-me]')) reset(); };
+
+// ---- Mənim ayım: işlədiyi günlər, gecikmələr, tutulmalar, təxmini maaş (rəhbərin əməkhaqqı cədvəli ilə eyni hesab)
+const azn = (q) => { const [i, f] = (Math.abs(q) / 100).toFixed(2).split('.'); return (q < 0 ? '−' : '') + i.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + ',' + f + ' ₼'; };
+const durH = (ms) => `${Math.floor(ms / 3600e3)} s ${p2(Math.round(ms % 3600e3 / 60e3))} dəq`;
+const dShort = (date) => `${+date.slice(8)} ${AY[+date.slice(5, 7) - 1].slice(0, 3)}`;
+let meMonth, meShow = false, ME;
+const thisMonth = () => baku(Date.now()).toISOString().slice(0, 7);
+const shiftMonth = (ym, k) => { const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5) - 1 + k, 1)); return d.toISOString().slice(0, 7); };
+document.querySelectorAll('[data-me]').forEach((b) => b.onclick = () => { meMonth = thisMonth(); meShow = false; openMe(); });
+async function openMe() {
+  clearTimeout(resetTimer); busy = true;
+  try { ME = await call('/api/me', { month: meMonth }); }
+  catch (e) { busy = false; ($('s-act').hidden ? $('doneName') : $('msg2')).textContent = e.message; return; }
+  busy = false; drawMe(); show('s-me');
+  resetTimer = setTimeout(reset, 60000);
+}
+function drawMe() {
+  const j = ME, [y, mo] = j.month.split('-');
+  $('mMonth').textContent = `${AY[mo - 1]} ${y}`;
+  $('mNext').disabled = j.month >= thisMonth();
+  const hide = (q) => (meShow ? azn(q) : '••• ₼');
+  $('mNet').textContent = j.set ? hide(j.net_q) : 'Maaş təyin edilməyib';
+  $('mShow').hidden = !j.set; $('mShow').textContent = meShow ? 'Məbləği gizlət' : 'Məbləği göstər';
+  $('mDays').textContent = j.week ? `${j.workDays}/${j.days}` : j.workDays;
+  $('mLate').textContent = j.lates.length ? `${j.late_min} dəq` : '0';
+  $('mMiss').textContent = j.missed ? j.missed.length : '—';
+  $('mMoney').innerHTML = j.set ? `<div class="mh">Hesablama</div><ul class="mlist">
+    <li><span>Aylıq maaş</span><span>${hide(j.salary_q)}</span></li>
+    <li><span>Gecikmə tutulması <span class="m">(${j.lates.length} dəfə, ${j.late_min} dəq)</span></span><span class="neg">${j.late_q ? '−' + hide(j.late_q) : '—'}</span></li>
+    ${j.early_q ? `<li><span>Erkən gediş tutulması <span class="m">(${j.earlies.length} dəfə, ${j.early_min} dəq)</span></span><span class="neg">−${hide(j.early_q)}</span></li>` : ''}
+    ${j.deductions.map((d) => `<li><span>${esc(d.reason)} <span class="m">${dShort(baku(d.created_at).toISOString().slice(0, 10))}</span></span><span class="neg">−${hide(d.amount_q)}</span></li>`).join('')}
+    <li><span><b>Ödəniləcək</b></span><span class="tot">${hide(j.net_q)}</span></li></ul>` : '';
+  $('mLates').innerHTML = j.lates.length ? `<div class="mh">Gecikmələr · iş ${j.start}-da başlayır</div><ul class="mlist">${j.lates.map((l) => `<li><span>${dShort(l.date)}</span><span class="neg">${l.min} dəq</span></li>`).join('')}</ul>` : '';
+  if (j.earlies.length) $('mLates').innerHTML += `<div class="mh">Erkən gedişlər</div><ul class="mlist">${j.earlies.map((l) => `<li><span>${dShort(l.date)}</span><span class="neg">${l.min} dəq tez</span></li>`).join('')}</ul>`;
+  $('mShifts').innerHTML = `<div class="mh">Günlər</div><ul class="mlist">${j.shifts.slice().reverse().map((x) => `<li><span>${dShort(x.date)} <span class="m">${fmtT(x.in)}–${x.out ? fmtT(x.out) : x.status === 'open' ? 'işdə' : 'gediş yoxdur'}</span></span><span>${x.workMs == null ? '—' : durH(x.workMs)}</span></li>`).join('') || '<li class="m">Bu ay qeyd yoxdur</li>'}</ul>`
+    + (j.missed?.length ? `<div class="mh">Gəlmədiyi iş günləri</div><ul class="mlist"><li class="neg">${j.missed.map(dShort).join(', ')}</li></ul>` : '');
+}
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+$('mShow').onclick = () => { meShow = !meShow; drawMe(); };
+$('mPrev').onclick = () => { meMonth = shiftMonth(meMonth, -1); openMe(); };
+$('mNext').onclick = () => { meMonth = shiftMonth(meMonth, 1); openMe(); };
+$('mBack').onclick = reset;
 
 if (q) { reset(); Face.load().catch(() => {}); } else show('s-noqr'); // modellər PIN yazılarkən yüklənsin
 </script>
