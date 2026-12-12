@@ -63,6 +63,7 @@ h1{font-size:20px;font-weight:800;text-align:center}
 .cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .cam.ok{box-shadow:0 0 0 5px var(--in)}.cam.bad{box-shadow:0 0 0 5px var(--out)}
 .fstat{text-align:center;font-weight:700;font-size:15px;min-height:22px}
+.move{display:inline-block;font-size:21px;font-weight:800;color:var(--be);background:var(--be-t);border-radius:14px;padding:10px 16px;animation:pop .25s}
 .retry{display:block;margin:12px auto 0}
 .btn{border:0;border-radius:14px;padding:12px 20px;font:800 16px Manrope,sans-serif;background:var(--ink);color:#fff;cursor:pointer}
 .foot{color:var(--ink2);font-size:12px;margin:18px 0 24px;font-weight:600;text-align:center}
@@ -89,7 +90,7 @@ h1{font-size:20px;font-weight:800;text-align:center}
 
   <section id="s-face" hidden>
     <h1 id="fName"></h1>
-    <p class="sub">Üz təsdiqi: kameraya düz baxın</p>
+    <p class="sub">Üz təsdiqi: kameraya düz baxın və ekrandakı əmrləri edin</p>
     <div class="cam" id="cam"><video id="vid" playsinline muted></video></div>
     <div class="fstat" id="fstat" role="status"></div>
     <button class="btn retry" id="fRetry" hidden>Yenidən cəhd et</button>
@@ -139,9 +140,9 @@ tick(); setInterval(tick, 1000);
 
 function show(id) { for (const s of ['s-noqr', 's-pin', 's-face', 's-act', 's-done']) $(s).hidden = s !== id; }
 
-let pin = '', busy = false, resetTimer, face, stopCam = () => {}, scanId = 0;
+let pin = '', busy = false, resetTimer, face, face2, chal = [], ticket, stopCam = () => {}, scanId = 0;
 function drawDots() { [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i < pin.length)); }
-function reset() { clearTimeout(resetTimer); scanId++; stopCam(); stopCam = () => {}; face = undefined; pin = ''; drawDots(); $('msg').textContent = ''; $('msg2').textContent = ''; show('s-pin'); }
+function reset() { clearTimeout(resetTimer); scanId++; stopCam(); stopCam = () => {}; face = face2 = ticket = undefined; chal = []; pin = ''; drawDots(); $('msg').textContent = ''; $('msg2').textContent = ''; show('s-pin'); }
 
 $('pad').innerHTML = [1,2,3,4,5,6,7,8,9].map((n) => `<button data-k="${n}">${n}</button>`).join('') +
   '<button class="ghost" data-k="c">Sil</button><button data-k="0">0</button><button class="ghost" data-k="b" aria-label="Geri">⌫</button>';
@@ -157,7 +158,7 @@ function key(k) {
 }
 
 async function call(path, data) {
-  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q, pin, face, ...data }) });
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q, pin, face, face2, ticket, chal: chal.join(','), ...data }) });
   const j = await r.json().catch(() => ({ error: 'Bağlantı xətası' }));
   if (!r.ok) throw new Error(j.error || 'Xəta');
   return j;
@@ -166,9 +167,10 @@ async function call(path, data) {
 async function who() {
   busy = true;
   try {
+    face = face2 = ticket = undefined;
     const j = await call('/api/who');
     if (!j.hasFace) throw new Error('Üzünüz qeydiyyatda deyil. Rəhbərə müraciət edin.');
-    $('fName').textContent = j.name;
+    $('fName').textContent = j.name; chal = j.challenge || [];
     show('s-face'); busy = false;
     scanFace();
   } catch (e) {
@@ -177,11 +179,13 @@ async function who() {
   } finally { busy = false; }
 }
 
-// PIN-dən sonra: kamera → 3 kadr → orta deskriptor serverdə yoxlanır. Uyğun gəlməsə addımlar görünmür.
+// PIN-dən sonra: kamera → 3 kadr → serverin verdiyi 2 təsadüfi hərəkət → yenə üz → server hər ikisini yoxlayır.
+const MOVE = { left: '⬅️ Başınızı SOLA çevirin', right: 'Başınızı SAĞA çevirin ➡️', mouth: '😮 Ağzınızı açın', blink: '😑 Gözlərinizi yumub açın' };
 async function scanFace() {
   const cam = $('cam'), st = $('fstat'), id = ++scanId, gone = () => id !== scanId; // Ləğv edilibsə nəticə atılır
-  cam.className = 'cam'; $('fRetry').hidden = true; face = undefined;
+  cam.className = 'cam'; $('fRetry').hidden = true; face = face2 = ticket = undefined;
   try {
+    if (!chal.length) { const c = await call('/api/who'); chal = c.challenge || []; } // yenidən cəhd: yeni hərəkətlər
     st.textContent = 'Kamera açılır…';
     stopCam(); stopCam = await Face.open($('vid'));
     if (gone()) return stopCam();
@@ -191,16 +195,30 @@ async function scanFace() {
       st.textContent = k === 'none' ? 'Üz görünmür' : k === 'far' ? 'Telefonu yaxınlaşdırın' : `Yoxlanılır… ${n}/3`;
     });
     if (shots.length < 3) throw new Error('Üz tutulmadı. İşıqlı yerdə kameraya düz baxın.');
-    stopCam();
     face = Face.mean(shots);
+    const base = await Face.baseline($('vid'));
+    if (!base) throw new Error('Üz tutulmadı. İşıqlı yerdə kameraya düz baxın.');
+    for (const mv of chal) {
+      if (gone()) return;
+      st.innerHTML = `<span class="move">${MOVE[mv]}</span>`;
+      const r = await Face.act($('vid'), mv, base);
+      if (r !== 'ok') throw new Error(r === 'lost' ? 'Üz kadrdan çıxdı. Yenidən cəhd edin.' : 'Hərəkət tanınmadı. Yenidən cəhd edin.');
+      navigator.vibrate?.(30);
+    }
+    st.textContent = 'İndi yenə düz baxın…';
+    const end = await Face.capture($('vid'), 1, () => {});
+    if (end.length < 1) throw new Error('Üz tutulmadı. Yenidən cəhd edin.');
+    face2 = end[0];
+    stopCam();
     st.textContent = 'Təsdiqlənir…';
     const j = await call('/api/who');
     if (gone()) return;
+    ticket = j.ticket; chal = [];
     cam.className = 'cam ok';
     showActs(j);
   } catch (e) {
     stopCam(); if (gone()) return;
-    face = undefined; cam.className = 'cam bad';
+    face = face2 = undefined; chal = []; cam.className = 'cam bad';
     st.textContent = e.name === 'NotAllowedError' ? 'Kameraya icazə verin (brauzer ayarlarında).' : e.message;
     $('fRetry').hidden = false;
   }

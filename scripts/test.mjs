@@ -30,3 +30,18 @@ const near = A.map((x) => x + 0.02), far = A.map((x, i) => x + (i % 2 ? 0.08 : -
 assert.ok(validDesc(A)); assert.ok(!validDesc(A.slice(1))); assert.ok(!validDesc([...A.slice(1), NaN]));
 assert.ok(faceMatch([far, A], near)); assert.ok(!faceMatch([far], near)); assert.ok(!faceMatch([A], 'x'));
 console.log('face ok');
+import { parseFace, allSamples, addLook, learn, pickMoves, MOVES } from '../src/logic.js';
+{
+  const B = Array.from({ length: 128 }, (_, i) => Math.cos(i) * 0.1);
+  const legacy = parseFace(JSON.stringify([B])); assert.equal(legacy.base.length, 1); assert.equal(legacy.auto.length, 0);
+  const two = addLook(legacy, [A]); assert.equal(allSamples(two).length, 2); // saqqallı + saqqalsız
+  assert.equal(addLook(null, Array(25).fill(B)).base.length, 20);
+  assert.equal(learn(two, B.map((x) => x + 0.001)), null);             // demək olar eyni: öyrənmir
+  const drift = B.map((x, i) => x + (i % 2 ? 0.03 : -0.03));           // azca dəyişib, amma tanınır
+  const l = learn(two, drift); assert.ok(l && l.auto.length === 1);
+  assert.equal(learn(two, far.map((x) => x + 0.5)), null);             // başqa adam: öyrənmir
+  let f = two; for (let k = 0; k < 8; k++) f = learn(f, B.map((x, i) => x + (i % 2 ? 1 : -1) * (0.026 + k * 0.0001) * ((k % 3) + 1))) || f;
+  assert.ok(f.auto.length <= 5);
+  for (let k = 0; k < 50; k++) { const m = pickMoves((n) => Math.floor(Math.random() * n)); assert.equal(m.length, 2); assert.notEqual(m[0], m[1]); assert.ok(m.every((x) => MOVES.includes(x))); }
+  console.log('looks ok');
+}

@@ -62,3 +62,19 @@ export const validDesc = (d) => Array.isArray(d) && d.length === 128 && d.every(
 const dist = (a, b) => Math.sqrt(a.reduce((s, x, i) => s + (x - b[i]) ** 2, 0));
 // samples: qeydiyyatda çəkilmiş deskriptorlar; probe: indiki üz. Ən yaxın nümunə həddən kiçikdirsə, eyni adamdır.
 export const faceMatch = (samples, probe) => validDesc(probe) && samples.some((s) => dist(s, probe) < FACE_MAX_DIST);
+
+// Üz nümunələri: { base: qeydiyyatda çəkilənlər (bir neçə görünüş, ən çox 20), auto: uğurlu təsdiqlərdən öyrənilən son 5 }
+// Köhnə format (sadə massiv) base kimi oxunur.
+export const parseFace = (txt) => { if (!txt) return null; const f = JSON.parse(txt); return Array.isArray(f) ? { base: f, auto: [] } : { base: f.base || [], auto: f.auto || [] }; };
+export const allSamples = (f) => (f ? [...f.base, ...f.auto] : []);
+export const addLook = (f, samples) => ({ base: [...(f?.base || []), ...samples].slice(-20), auto: f?.auto || [] });
+// Təsdiqlənmiş üz artıq çox yaxın nümunə ilə üst-üstə düşmürsə, yadda saxlanır (saqqal, saç tədricən dəyişəndə tanınma pozulmasın)
+export const learn = (f, probe) => {
+  if (!f || !validDesc(probe) || !faceMatch(allSamples(f), probe)) return null;
+  if (allSamples(f).some((s) => dist(s, probe) < 0.25)) return null;
+  return { base: f.base, auto: [...f.auto, probe].slice(-5) };
+};
+
+// Canlılıq yoxlaması: hər dəfə təsadüfi 2 fərqli hərəkət
+export const MOVES = ['left', 'right', 'mouth', 'blink'];
+export const pickMoves = (rnd) => { const a = [...MOVES]; for (let i = a.length - 1; i > 0; i--) { const j = rnd(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a.slice(0, 2); };

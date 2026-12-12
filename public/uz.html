@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1d2b53">
+<title>Üz qeydiyyatı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d2b53; --ink2:#5a6485; --line:#e3e6ef; --bg:#f4f5f9; --in:#169a64; --in-t:#e3f5ec; --out:#d9473d}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+body{font-family:Manrope,system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;align-items:center;min-height:100vh}
+.top{width:100%;background:var(--ink);color:#fff;padding:24px 20px 66px;text-align:center}
+.top b{font-size:22px;font-weight:800;display:block}
+.top span{font-size:14px;font-weight:600;opacity:.7}
+.card{width:min(420px,calc(100% - 28px));background:#fff;border-radius:22px;margin-top:-44px;padding:24px 20px 22px;
+  box-shadow:0 1px 0 var(--line),0 18px 40px -20px rgba(29,43,83,.35)}
+h1{font-size:20px;font-weight:800;text-align:center}
+.sub{color:var(--ink2);text-align:center;font-size:15px;margin-top:6px;font-weight:500;line-height:1.45}
+ol{margin:18px 0 0;padding-left:22px;color:var(--ink2);font-size:15px;font-weight:600;line-height:1.6}
+.cam{position:relative;width:220px;height:220px;margin:20px auto 14px;border-radius:50%;overflow:hidden;background:#0d1530;box-shadow:0 0 0 5px var(--line);transition:box-shadow .2s}
+.cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam.ok{box-shadow:0 0 0 5px var(--in)}
+.fstat{text-align:center;font-weight:700;font-size:15px;min-height:22px}
+.btn{display:block;width:100%;margin-top:20px;border:0;border-radius:14px;padding:15px 20px;font:800 17px Manrope,sans-serif;background:var(--ink);color:#fff;cursor:pointer}
+.btn:disabled{opacity:.45}
+.err{color:var(--out)}
+.tick{width:84px;height:84px;border-radius:50%;margin:4px auto 14px;display:grid;place-items:center;color:#fff;background:var(--in)}
+.tick svg{width:42px;height:42px}
+.tick.bad{background:var(--out)}
+.foot{color:var(--ink2);font-size:12px;margin:18px 16px 24px;font-weight:600;text-align:center;max-width:400px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header class="top"><b>Üz qeydiyyatı</b><span>İş qeydiyyatı sistemi</span></header>
+
+<main class="card">
+  <section id="s-load"><p class="sub">Yoxlanılır…</p></section>
+
+  <section id="s-intro" hidden>
+    <h1 id="hi"></h1>
+    <p class="sub">İşə gəliş-gedişi qeyd edərkən üzünüz təsdiqlənəcək. İndi üzünüzü bir dəfə qeydə alaq.</p>
+    <ol><li>İşıqlı yerdə durun, eynəyi, papağı çıxarın.</li><li>Telefonu üz hündürlüyündə tutun.</li><li>Kameraya düz baxın, başınızı azca sağa-sola çevirin.</li></ol>
+    <button class="btn" id="go">Kameranı aç</button>
+  </section>
+
+  <section id="s-cam" hidden>
+    <h1 id="camName"></h1>
+    <div class="cam" id="cam"><video id="vid" playsinline muted></video></div>
+    <div class="fstat" id="fst" role="status"></div>
+    <button class="btn" id="shoot" disabled>Çək</button>
+  </section>
+
+  <section id="s-done" hidden>
+    <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1>Üzünüz qeydə alındı</h1>
+    <p class="sub" id="doneName"></p>
+    <p class="sub">Bu səhifəni bağlaya bilərsiniz. İşə gələndə qapıdakı QR kodu oxudun və PIN kodunuzu yazın.</p>
+  </section>
+
+  <section id="s-err" hidden>
+    <div class="tick bad"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M7 7l10 10M17 7L7 17"/></svg></div>
+    <h1 id="errT"></h1>
+  </section>
+</main>
+<p class="foot">Şəkil saxlanmır: yalnız üzün rəqəmsal ölçüləri qeydə alınır və yalnız iş qeydiyyatında təsdiq üçün istifadə olunur.</p>
+
+<script src="/face/face-api.js"></script>
+<script src="/face/scan.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const t = new URLSearchParams(location.search).get('t') || '';
+const show = (id) => document.querySelectorAll('main > section').forEach((s) => s.hidden = s.id !== id);
+const fail = (m) => { stop(); $('errT').textContent = m; show('s-err'); };
+let stop = () => {}, NAME = '';
+
+async function call(body) {
+  const r = await fetch('/api/enroll', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ t, ...body }) });
+  const j = await r.json().catch(() => ({ error: 'Bağlantı xətası. İnterneti yoxlayıb səhifəni yeniləyin.' }));
+  if (!r.ok) throw new Error(j.error || 'Xəta baş verdi');
+  return j;
+}
+
+(async () => {
+  try { NAME = (await call({})).name; } catch (e) { return fail(e.message); }
+  $('hi').textContent = `Salam, ${NAME}`; $('camName').textContent = NAME; show('s-intro');
+  Face.load().catch(() => {}); // modellər oxuyarkən yüklənsin
+})();
+
+$('go').onclick = async () => {
+  show('s-cam'); $('fst').textContent = 'Kamera açılır…';
+  try { stop = await Face.open($('vid')); $('fst').textContent = 'Yüklənir…'; await Face.load(); $('fst').textContent = 'Hazırdır. «Çək» düyməsini basın.'; $('shoot').disabled = false; }
+  catch (e) { $('fst').innerHTML = `<span class="err">${e.name === 'NotAllowedError' ? 'Kameraya icazə verin: brauzer ayarlarında bu sayt üçün kameranı açın və səhifəni yeniləyin.' : 'Kamera açılmadı.'}</span>`; }
+};
+
+$('shoot').onclick = async () => {
+  $('shoot').disabled = true; $('cam').className = 'cam';
+  const shots = await Face.capture($('vid'), 5, (n, k) => { $('fst').textContent = k === 'none' ? 'Üz görünmür' : k === 'far' ? 'Telefonu yaxınlaşdırın' : `Çəkilir… ${n}/5`; });
+  if (shots.length < 5) { $('fst').innerHTML = '<span class="err">Üz tutulmadı. İşıqlı yerdə yenidən çəkin.</span>'; $('shoot').disabled = false; return; }
+  $('fst').textContent = 'Yadda saxlanılır…';
+  try { await call({ samples: shots }); } catch (e) { return fail(e.message); }
+  $('cam').className = 'cam ok'; stop(); $('doneName').textContent = NAME; show('s-done');
+};
+</script>
+</body>
+</html>

@@ -122,7 +122,7 @@ dialog::backdrop{background:rgba(13,21,48,.55)}
     <div class="panel"><h2>İşçi əlavə et</h2>
       <form class="row" id="addForm"><label class="grow">Ad, soyad<input id="nName" required maxlength="60" placeholder="Məs. Aysel Məmmədova"></label>
         <label class="grow">Vəzifə<input id="nRole" maxlength="40" placeholder="Məs. Ofisiant"></label><button class="btn">Əlavə et</button></form>
-      <p class="muted" style="margin-top:10px">Hər işçiyə 4 rəqəmli PIN avtomatik verilir. PIN-i yalnız işçinin özünə deyin. Sonra «Üzü çək» ilə işçinin üzünü qeydə alın: üzü qeydə alınmayan işçi qeyd edə bilmir.</p>
+      <p class="muted" style="margin-top:10px">Hər işçiyə 4 rəqəmli PIN avtomatik verilir. PIN-i yalnız işçinin özünə deyin. Sonra «Üzü çək» ilə işçinin üzünü qeydə alın və ya «Link» ilə işçiyə şəxsi link göndərin: işçi linki öz telefonunda açıb üzünü özü çəkir (link 24 saat və bir dəfə işləyir). Üzü qeydə alınmayan işçi qeyd edə bilmir. Görünüş dəyişəndə (saqqal, eynək, saç) «Görünüş əlavə et» və ya yeni link ilə əlavə görünüş çəkin: köhnələri də qalır, sistem uyğun gələnini qəbul edir. Hər uğurlu qeyddə sistem son görünüşü özü də öyrənir. Hamısını sıfırlamaq üçün «Üzü sil».</p>
     </div>
     <div class="panel"><h2>İşçilər</h2><div class="tw"><table><thead><tr><th>Ad</th><th>Vəzifə</th><th>PIN</th><th>Üz</th><th></th></tr></thead><tbody id="empBody"></tbody></table></div></div>
   </section>
@@ -152,6 +152,14 @@ dialog::backdrop{background:rgba(13,21,48,.55)}
 </div>
 <div id="print"><h1>İşə gəliş · gediş</h1><p>Telefonun kamerası ilə oxudun və PIN kodunuzu yazın</p><div id="qrPrint"></div></div>
 <div class="toast" id="toast"></div>
+<dialog id="linkDlg">
+  <h2 id="lkName" style="margin:0"></h2>
+  <p class="muted">Bu linki yalnız həmin işçiyə göndərin. İşçi onu telefonda açıb üzünü özü çəkir. Link 24 saat və bir dəfə işləyir; yeni link yaradılanda köhnəsi ləğv olunur.</p>
+  <input id="lkUrl" readonly style="width:100%;margin:12px 0 4px;font-size:13px" onclick="this.select()">
+  <div class="row" style="justify-content:center;margin-top:10px">
+    <button class="btn" id="lkCopy">Kopyala</button><button class="btn soft" id="lkShare" hidden>Göndər</button><button class="btn soft" id="lkClose">Bağla</button>
+  </div>
+</dialog>
 <dialog id="faceDlg">
   <h2 id="fdName" style="margin:0"></h2>
   <p class="muted">İşçi kameraya düz baxsın, başını azca sağa-sola çevirsin</p>
@@ -220,7 +228,8 @@ async function loadEmps() {
   EMPS = await api('/api/admin/employees');
   $('empBody').innerHTML = EMPS.map((e) => `<tr class="${e.active ? '' : 'off'}"><td><b>${esc(e.name)}</b>${e.active ? '' : ' <span class="muted">(deaktiv)</span>'}</td><td class="muted">${esc(e.role)}</td>
     <td><span class="pin">${e.pin}</span></td><td style="white-space:nowrap"><span class="fdot ${e.hasFace ? 'on' : ''}"></span>${e.hasFace ? 'Var' : '<span style="color:var(--out);font-weight:700">Yoxdur</span>'}</td><td style="text-align:right;white-space:nowrap">
-    <button class="btn sm ${e.hasFace ? 'soft' : ''}" data-a="face" data-id="${e.id}">${e.hasFace ? 'Üzü yenilə' : 'Üzü çək'}</button>
+    <button class="btn sm ${e.hasFace ? 'soft' : ''}" data-a="face" data-id="${e.id}">${e.hasFace ? 'Görünüş əlavə et' : 'Üzü çək'}</button>
+    ${e.active ? `<button class="btn sm soft" data-a="link" data-id="${e.id}">Link</button>` : ''}
     <button class="btn sm soft" data-a="pin" data-id="${e.id}">Yeni PIN</button>
     <button class="btn sm ${e.active ? 'red' : 'green'}" data-a="act" data-id="${e.id}" data-v="${e.active ? 0 : 1}">${e.active ? 'Deaktiv et' : 'Aktiv et'}</button></td></tr>`).join('')
     || '<tr><td colspan="5" class="muted">Hələ işçi yoxdur.</td></tr>';
@@ -235,10 +244,24 @@ $('empBody').onclick = async (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const emp = EMPS.find((x) => x.id == b.dataset.id);
   if (b.dataset.a === 'face') return openFace(emp);
+  if (b.dataset.a === 'link') return openLink(emp);
   if (b.dataset.a === 'pin') { if (!confirm(`${emp.name} üçün yeni PIN yaradılsın? Köhnə PIN işləməyəcək.`)) return; await api(`/api/admin/employees/${emp.id}`, { resetPin: true }); }
   else { if (b.dataset.v === '0' && !confirm(`${emp.name} deaktiv edilsin? Qeydləri hesabatda qalır.`)) return; await api(`/api/admin/employees/${emp.id}`, { active: +b.dataset.v }); }
   loadEmps();
 };
+
+// ---- Şəxsi üz qeydiyyatı linki
+async function openLink(emp) {
+  const r = await api(`/api/admin/employees/${emp.id}/enroll`, {});
+  $('lkName').textContent = `${emp.name} · üz qeydiyyatı linki`; $('lkUrl').value = r.url;
+  $('lkShare').hidden = !navigator.share; $('linkDlg').showModal();
+}
+$('lkCopy').onclick = async () => {
+  try { await navigator.clipboard.writeText($('lkUrl').value); } catch { $('lkUrl').select(); document.execCommand('copy'); }
+  toast('Link kopyalandı');
+};
+$('lkShare').onclick = () => navigator.share({ title: 'Üz qeydiyyatı', text: 'Üzünüzü qeydə almaq üçün bu linki telefonda açın:', url: $('lkUrl').value }).catch(() => {});
+$('lkClose').onclick = () => $('linkDlg').close();
 
 // ---- Üz qeydiyyatı: 5 kadr çəkilir, deskriptorlar serverdə saxlanır (şəkil saxlanmır)
 let fdEmp, fdStop = () => {};
