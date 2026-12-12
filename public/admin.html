@@ -4,34 +4,45 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>İşçi qeydiyyatı · İdarə</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<title>İdarə paneli · DF ACCESS</title>
+<link rel="icon" type="image/png" href="/brand/df-symbol.png">
+
+<link rel="preload" href="/fonts/lato-bold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts/fonts.css">
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <style>
-:root{--ink:#1d2b53;--ink2:#5a6485;--line:#e3e6ef;--bg:#f4f5f9;
-  --in:#169a64;--in-t:#e3f5ec;--bs:#e08a00;--bs-t:#fff1d9;--be:#2d6ae0;--be-t:#e3ecfd;--out:#d9473d;--out-t:#fde6e4}
+:root{
+  /* DF ACCESS brendbuku v1.0 */
+  --bg:#030909; --surf:#081616; --surf2:#0f2323; --line:rgba(147,173,173,.16);
+  --ink:#F8FAFA; --ink2:#93ADAD; --ac:#00F4E6; --ac-ink:#030909;
+  --in:#00F4E6; --in-t:rgba(0,244,230,.12);      /* gəliş / işdədir: ACCESS Cyan */
+  --bs:#FFB547; --bs-t:rgba(255,181,71,.13);     /* fasilə: kəhrəba */
+  --be:#7AB0FF; --be-t:rgba(122,176,255,.13);    /* fasilədən qayıt: göy */
+  --out:#FF6B5E; --out-t:rgba(255,107,94,.13);   /* gediş / xəta: qırmızımtıl */
+}
 *{box-sizing:border-box;margin:0}
-body{font-family:Manrope,system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:15px}
+body{font-family:Lato,system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:15px}
 button,input,select{font:inherit;color:inherit}
-.head{background:var(--ink);color:#fff;padding:18px 24px 0}
+.head{background:var(--surf);color:var(--ink);border-bottom:1px solid var(--line);padding:18px 24px 0}
 .head-in{max-width:1080px;margin:0 auto}
 .brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.brand b{font-size:19px;font-weight:800}
-.brand span{opacity:.65;font-weight:600;font-size:13px}
+.brand img{display:block;height:auto}
+.brand .sep{width:1px;height:22px;background:var(--line)}
+.brand b{font-size:15px;font-weight:700;color:var(--ink2)}
+.brand span{opacity:.65;font-weight:700;font-size:13px}
 .tabs{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
-.tabs button{background:none;border:0;color:#fff;opacity:.65;padding:12px 16px;font-weight:700;border-radius:12px 12px 0 0;cursor:pointer;white-space:nowrap}
-.tabs button.on{opacity:1;background:var(--bg);color:var(--ink)}
+.tabs button{background:none;border:0;color:var(--ink2);padding:12px 16px;font-weight:700;border-radius:12px 12px 0 0;cursor:pointer;white-space:nowrap}
+.tabs button.on{background:var(--bg);color:var(--ac);box-shadow:inset 0 2px 0 var(--ac)}
 main{max-width:1080px;margin:0 auto;padding:22px 24px 60px}
-.panel{background:#fff;border-radius:18px;box-shadow:0 1px 0 var(--line),0 10px 30px -22px rgba(29,43,83,.4);padding:20px}
+.panel{background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:20px}
 .panel+.panel{margin-top:16px}
-h2{font-size:18px;font-weight:800;margin-bottom:14px}
-.muted{color:var(--ink2);font-weight:500}
+h2{font-size:18px;font-weight:900;margin-bottom:14px}
+.muted{color:var(--ink2);font-weight:400}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
 .stat{border-radius:16px;padding:16px 18px}
-.stat b{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;display:block;line-height:1.1}
+.stat b{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums;display:block;line-height:1.1}
 .stat span{font-weight:700;font-size:14px}
-.s-in{background:var(--in-t);color:var(--in)}.s-bs{background:var(--bs-t);color:var(--bs)}.s-out{background:#eef0f6;color:var(--ink2)}
+.s-in{background:var(--in-t);color:var(--in)}.s-bs{background:var(--bs-t);color:var(--bs)}.s-out{background:var(--surf2);color:var(--ink2)}.s-in b{color:var(--ink)}
 table{width:100%;border-collapse:collapse}
 th{text-align:left;font-size:12px;font-weight:700;color:var(--ink2);padding:10px 10px;border-bottom:1px solid var(--line)}
 td{padding:12px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:middle}
@@ -39,36 +50,36 @@ tr:last-child td{border-bottom:0}
 .tw{overflow-x:auto}
 .tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap}
 .tag::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
-.pin{font-weight:800;letter-spacing:.15em;background:#eef0f6;padding:4px 10px;border-radius:8px}
-.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--ink);color:#fff;transition:transform .08s}
+.pin{font-weight:900;letter-spacing:.15em;background:var(--surf2);padding:4px 10px;border-radius:8px}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--ac);color:var(--ac-ink);transition:transform .08s}
 .btn:active{transform:scale(.97)}
-.btn.soft{background:#eef0f6;color:var(--ink)}
+.btn.soft{background:var(--surf2);color:var(--ink)}
 .btn.sm{padding:6px 12px;font-size:13px;border-radius:10px}
 .btn.red{background:var(--out-t);color:var(--out)}
 .btn.green{background:var(--in-t);color:var(--in)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
 label{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--ink2)}
-input,select{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;min-width:0}
-input:focus,select:focus{outline:none;border-color:var(--be)}
+input,select{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);min-width:0;color-scheme:dark}
+input:focus,select:focus{outline:none;border-color:var(--ac)}
 .grow{flex:1;min-width:180px}
 .off td{opacity:.5}
 .warn{color:var(--out);font-weight:700}
 .sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:16px}
-.sum div{background:#f7f8fb;border-radius:14px;padding:14px 16px}
-.sum b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.sum div{background:var(--surf2);border-radius:14px;padding:14px 16px}
+.sum b{display:block;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums}
 .qrwrap{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
 #qr{background:#fff;padding:16px;border-radius:18px;border:1.5px solid var(--line)}
 #qr svg{display:block;width:260px;height:260px}
-.url{word-break:break-all;font-size:13px;background:#f7f8fb;padding:10px 12px;border-radius:10px;margin:12px 0}
+.url{word-break:break-all;font-size:13px;background:var(--surf2);padding:10px 12px;border-radius:10px;margin:12px 0}
 .login{max-width:380px;margin:12vh auto 0}
-.note{background:var(--bs-t);color:#8a5300;border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
-.how{margin:14px 0 0 20px;display:grid;gap:6px;font-weight:600}
+.note{background:var(--bs-t);color:var(--bs);border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.how{margin:14px 0 0 20px;display:grid;gap:6px;font-weight:700}
 .ok{color:var(--in);font-weight:700}
-.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;transition:.2s;pointer-events:none}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--surf2);color:var(--ink);border:1px solid var(--ac);padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;transition:.2s;pointer-events:none}
 .toast.on{opacity:1}
-dialog{border:0;border-radius:20px;padding:22px;width:min(360px,calc(100% - 28px));text-align:center;color:var(--ink)}
-dialog::backdrop{background:rgba(13,21,48,.55)}
-.cam{width:230px;height:230px;margin:16px auto 12px;border-radius:50%;overflow:hidden;background:#0d1530;box-shadow:0 0 0 5px var(--line)}
+dialog{border:0;border-radius:20px;padding:22px;width:min(360px,calc(100% - 28px));text-align:center;color:var(--ink);background:var(--surf);border:1px solid var(--line)}
+dialog::backdrop{background:rgba(0,0,0,.72)}
+.cam{width:230px;height:230px;margin:16px auto 12px;border-radius:50%;overflow:hidden;background:#000;box-shadow:0 0 0 5px var(--line)}
 .cam.ok{box-shadow:0 0 0 5px var(--in)}
 .cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
 .fdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--out)}.fdot.on{background:var(--in)}
@@ -76,13 +87,14 @@ dialog::backdrop{background:rgba(13,21,48,.55)}
 /* çap: yalnız QR vərəqi */
 #print{display:none}
 @media print{body>*:not(#print){display:none!important}#print{display:block;text-align:center;padding-top:40px}
-  #print h1{font-size:40px;font-weight:800}#print p{font-size:20px;margin:10px 0 30px;color:#444}#print svg{width:13cm;height:13cm}}
+  #print h1{font-size:40px;font-weight:900}#print p{font-size:20px;margin:10px 0 30px;color:#444}#print svg{width:13cm;height:13cm}}
 @media (max-width:640px){.stats{grid-template-columns:1fr 1fr 1fr}.stat b{font-size:26px}.qrwrap{grid-template-columns:1fr}main{padding:16px}}
 </style>
 </head>
 <body>
 
 <section class="login panel" id="login" hidden>
+  <img src="/brand/df-access.png" width="200" height="31" alt="DF ACCESS" style="display:block;margin:4px 0 22px">
   <h2>İdarə paneli</h2>
   <form id="loginForm" class="row"><label class="grow">Parol<input type="password" id="pw" autocomplete="current-password" required></label><button class="btn">Daxil ol</button></form>
   <p class="warn" id="loginMsg" style="margin-top:10px"></p>
@@ -90,7 +102,7 @@ dialog::backdrop{background:rgba(13,21,48,.55)}
 
 <div id="app" hidden>
 <header class="head"><div class="head-in">
-  <div class="brand"><b>İşçi qeydiyyatı</b><span id="today"></span></div>
+  <div class="brand"><div style="display:flex;align-items:center;gap:14px"><img class="logo" src="/brand/df-access.png" width="180" height="27" alt="DF ACCESS"><i class="sep"></i><b>İdarə paneli</b></div><span id="today"></span></div>
   <nav class="tabs" id="tabs">
     <button data-tab="live" class="on">İndi</button><button data-tab="report">Hesabat</button><button data-tab="emps">İşçilər</button><button data-tab="qr">QR kod</button><button data-tab="wifi">Wi-Fi</button>
   </nav>
@@ -183,7 +195,7 @@ const fD = (ts) => { const d = baku(ts); return `${d.getUTCDate()} ${AY[d.getUTC
 const dur = (ms) => ms == null ? '' : `${Math.floor(ms / 3600e3)} s ${String(Math.round(ms % 3600e3 / 60e3)).padStart(2, '0')} dəq`;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const bakuToday = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
-const LABEL = { none: ['Hələ gəlməyib', 'var(--ink2)', '#eef0f6'], out: ['Gedib', 'var(--ink2)', '#eef0f6'], in: ['İşdədir', 'var(--in)', 'var(--in-t)'],
+const LABEL = { none: ['Hələ gəlməyib', 'var(--ink2)', 'var(--surf2)'], out: ['Gedib', 'var(--ink2)', 'var(--surf2)'], in: ['İşdədir', 'var(--in)', 'var(--in-t)'],
   break_end: ['İşdədir', 'var(--in)', 'var(--in-t)'], break_start: ['Fasilədədir', 'var(--bs)', 'var(--bs-t)'] };
 const tag = (st) => { const [l, c, b] = LABEL[st]; return `<span class="tag" style="color:${c};background:${b}">${l}</span>`; };
 const toast = (t) => { $('toast').textContent = t; $('toast').classList.add('on'); setTimeout(() => $('toast').classList.remove('on'), 2200); };
