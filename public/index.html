@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d2b53">
+<title>İş qeydiyyatı</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#1d2b53; --ink2:#5a6485; --line:#e3e6ef; --bg:#f4f5f9;
+  --in:#169a64; --in-t:#e3f5ec;      /* gəliş: yaşıl */
+  --bs:#e08a00; --bs-t:#fff1d9;      /* fasiləyə çıx: kəhrəba */
+  --be:#2d6ae0; --be-t:#e3ecfd;      /* fasilədən qayıt: göy */
+  --out:#d9473d; --out-t:#fde6e4;    /* gediş: qırmızımtıl */
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:Manrope,system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex;flex-direction:column;align-items:center}
+.top{width:100%;background:var(--ink);color:#fff;padding:22px 20px 64px;text-align:center;position:relative;overflow:hidden}
+.top::after{content:"";position:absolute;inset:auto -10% -60px;height:120px;background:radial-gradient(60% 100% at 50% 0,#33457e 0,transparent 70%)}
+.date{font-size:14px;font-weight:600;opacity:.7;letter-spacing:.02em}
+.clock{font-size:56px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;line-height:1.1;margin-top:4px}
+.card{width:min(420px,calc(100% - 28px));background:#fff;border-radius:22px;margin-top:-44px;position:relative;z-index:1;
+  box-shadow:0 1px 0 var(--line),0 18px 40px -20px rgba(29,43,83,.35);padding:24px 20px 20px}
+h1{font-size:20px;font-weight:800;text-align:center}
+.sub{color:var(--ink2);text-align:center;font-size:15px;margin-top:6px;font-weight:500}
+.dots{display:flex;gap:14px;justify-content:center;margin:22px 0 20px}
+.dots i{width:16px;height:16px;border-radius:50%;border:2px solid #c9cedd;transition:.15s}
+.dots i.on{background:var(--ink);border-color:var(--ink);transform:scale(1.1)}
+.dots.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pad button{height:64px;border:0;border-radius:16px;background:#eef0f6;color:var(--ink);font:700 26px Manrope,sans-serif;font-variant-numeric:tabular-nums;
+  box-shadow:inset 0 -3px 0 #dde1ec;transition:transform .08s,background .15s;cursor:pointer}
+.pad button:active{transform:translateY(2px);box-shadow:inset 0 -1px 0 #dde1ec;background:#e2e6f1}
+.pad .ghost{background:transparent;box-shadow:none;font-size:15px;color:var(--ink2)}
+.msg{min-height:22px;text-align:center;color:var(--out);font-weight:700;font-size:14px;margin-top:12px}
+.hello{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.ava{width:52px;height:52px;border-radius:16px;background:var(--be-t);color:var(--be);display:grid;place-items:center;font-weight:800;font-size:22px;flex:none}
+.hello b{font-size:20px;display:block}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;margin-top:4px}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.acts{display:grid;gap:10px}
+.act{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:18px;padding:16px;font:800 19px Manrope,sans-serif;text-align:left;cursor:pointer;
+  transition:transform .08s,filter .15s}
+.act:active{transform:scale(.98)}
+.act svg{width:44px;height:44px;padding:10px;border-radius:13px;background:rgba(255,255,255,.22);flex:none}
+.act small{display:block;font-size:13px;font-weight:600;opacity:.85;margin-top:2px}
+.act.in{background:var(--in);color:#fff}.act.break_start{background:var(--bs);color:#fff}.act.break_end{background:var(--be);color:#fff}.act.out{background:var(--out);color:#fff}
+.back{display:block;margin:14px auto 0;background:none;border:0;color:var(--ink2);font:700 15px Manrope,sans-serif;padding:8px 14px;cursor:pointer}
+.done{text-align:center;padding:10px 0 6px}
+.done .tick{width:84px;height:84px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;color:#fff;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.done .tick svg{width:42px;height:42px}
+.done .t{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:6px}
+@keyframes pop{from{transform:scale(.4);opacity:0}}
+.bar{height:4px;border-radius:4px;background:var(--line);margin-top:18px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ink);animation:bar 5s linear forwards}
+@keyframes bar{from{width:100%}to{width:0}}
+.cam{position:relative;width:220px;height:220px;margin:20px auto 14px;border-radius:50%;overflow:hidden;background:#0d1530;box-shadow:0 0 0 5px var(--line);transition:box-shadow .2s}
+.cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.cam.ok{box-shadow:0 0 0 5px var(--in)}.cam.bad{box-shadow:0 0 0 5px var(--out)}
+.fstat{text-align:center;font-weight:700;font-size:15px;min-height:22px}
+.retry{display:block;margin:12px auto 0}
+.btn{border:0;border-radius:14px;padding:12px 20px;font:800 16px Manrope,sans-serif;background:var(--ink);color:#fff;cursor:pointer}
+.foot{color:var(--ink2);font-size:12px;margin:18px 0 24px;font-weight:600;text-align:center}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="date" id="date"></div><div class="clock" id="clock">--:--</div></header>
+
+<main class="card">
+  <section id="s-noqr" hidden>
+    <h1>QR kodu oxudun</h1>
+    <p class="sub">Qeydiyyat üçün iş yerindəki QR kodu telefonun kamerası ilə oxudun.</p>
+  </section>
+
+  <section id="s-pin" hidden>
+    <h1>PIN kodunuzu yazın</h1>
+    <p class="sub">4 rəqəmli şəxsi kodunuz</p>
+    <div class="dots" id="dots"><i></i><i></i><i></i><i></i></div>
+    <div class="pad" id="pad"></div>
+    <div class="msg" id="msg" role="alert"></div>
+  </section>
+
+  <section id="s-face" hidden>
+    <h1 id="fName"></h1>
+    <p class="sub">Üz təsdiqi: kameraya düz baxın</p>
+    <div class="cam" id="cam"><video id="vid" playsinline muted></video></div>
+    <div class="fstat" id="fstat" role="status"></div>
+    <button class="btn retry" id="fRetry" hidden>Yenidən cəhd et</button>
+    <button class="back" id="fCancel">Ləğv et</button>
+  </section>
+
+  <section id="s-act" hidden>
+    <div class="hello"><div class="ava" id="ava"></div><div><b id="who"></b><span class="pill" id="st"></span></div></div>
+    <div class="acts" id="acts"></div>
+    <div class="msg" id="msg2" role="alert"></div>
+    <button class="back" id="cancel">Ləğv et</button>
+  </section>
+
+  <section id="s-done" hidden>
+    <div class="done"><div class="tick" id="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h1 id="doneTitle"></h1><p class="sub" id="doneName"></p><div class="t" id="doneTime"></div></div>
+    <div class="bar"><i></i></div>
+  </section>
+</main>
+<p class="foot">Vaxt serverdən götürülür · Bakı vaxtı</p>
+
+<script src="/face/face-api.js"></script>
+<script src="/face/scan.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const q = new URLSearchParams(location.search).get('q');
+const AY = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avqust','sentyabr','oktyabr','noyabr','dekabr'];
+const HG = ['bazar','bazar ertəsi','çərşənbə axşamı','çərşənbə','cümə axşamı','cümə','şənbə'];
+const baku = (ts) => new Date(ts + 4 * 3600e3); // UTC+4; getUTC* ilə oxunur (brauzerin az-AZ dəstəyi zəifdir)
+const p2 = (n) => String(n).padStart(2, '0');
+const fmtT = (ts) => { const d = baku(ts); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); };
+const ACT = {
+  in:          { t: 'Gəldim',            d: 'İşə başlayıram',         done: 'Gəlişiniz qeydə alındı',   icon: '<path d="M10 17l5-5-5-5M15 12H3M14 3h5a2 2 0 012 2v14a2 2 0 01-2 2h-5"/>' },
+  break_start: { t: 'Fasiləyə çıxıram',  d: 'Fasilə vaxtı başlayır',  done: 'Fasilə başladı',           icon: '<path d="M17 8h1a4 4 0 010 8h-1M3 8h14v9a4 4 0 01-4 4H7a4 4 0 01-4-4z M6 2v3M10 2v3M14 2v3"/>' },
+  break_end:   { t: 'Fasilədən qayıtdım', d: 'İşə davam edirəm',       done: 'Fasilə bitdi, xoş iş',     icon: '<path d="M3 12a9 9 0 109-9 9.7 9.7 0 00-6.7 2.8L3 8M3 3v5h5"/>' },
+  out:         { t: 'Gedirəm',           d: 'İş günü bitdi',          done: 'Gedişiniz qeydə alındı',   icon: '<path d="M14 7l5 5-5 5M19 12H8M10 21H5a2 2 0 01-2-2V5a2 2 0 012-2h5"/>' },
+};
+const ST = { none: ['İşdə deyil', 'var(--ink2)', '#eef0f6'], out: ['İşdə deyil', 'var(--ink2)', '#eef0f6'],
+  in: ['İşdədir', 'var(--in)', 'var(--in-t)'], break_end: ['İşdədir', 'var(--in)', 'var(--in-t)'], break_start: ['Fasilədədir', 'var(--bs)', 'var(--bs-t)'] };
+
+function tick() {
+  const d = baku(Date.now());
+  $('clock').textContent = fmtT(Date.now()) + ':' + p2(d.getUTCSeconds());
+  $('date').textContent = `${d.getUTCDate()} ${AY[d.getUTCMonth()]}, ${HG[d.getUTCDay()]}`;
+}
+tick(); setInterval(tick, 1000);
+
+function show(id) { for (const s of ['s-noqr', 's-pin', 's-face', 's-act', 's-done']) $(s).hidden = s !== id; }
+
+let pin = '', busy = false, resetTimer, face, stopCam = () => {}, scanId = 0;
+function drawDots() { [...$('dots').children].forEach((d, i) => d.classList.toggle('on', i < pin.length)); }
+function reset() { clearTimeout(resetTimer); scanId++; stopCam(); stopCam = () => {}; face = undefined; pin = ''; drawDots(); $('msg').textContent = ''; $('msg2').textContent = ''; show('s-pin'); }
+
+$('pad').innerHTML = [1,2,3,4,5,6,7,8,9].map((n) => `<button data-k="${n}">${n}</button>`).join('') +
+  '<button class="ghost" data-k="c">Sil</button><button data-k="0">0</button><button class="ghost" data-k="b" aria-label="Geri">⌫</button>';
+$('pad').addEventListener('click', (e) => { const k = e.target.closest('button')?.dataset.k; if (k) key(k); });
+document.addEventListener('keydown', (e) => { if ($('s-pin').hidden) return; if (/^\d$/.test(e.key)) key(e.key); else if (e.key === 'Backspace') key('b'); });
+
+function key(k) {
+  if (busy) return;
+  $('msg').textContent = '';
+  if (k === 'c') pin = ''; else if (k === 'b') pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
+  drawDots();
+  if (pin.length === 4) who();
+}
+
+async function call(path, data) {
+  const r = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ q, pin, face, ...data }) });
+  const j = await r.json().catch(() => ({ error: 'Bağlantı xətası' }));
+  if (!r.ok) throw new Error(j.error || 'Xəta');
+  return j;
+}
+
+async function who() {
+  busy = true;
+  try {
+    const j = await call('/api/who');
+    if (!j.hasFace) throw new Error('Üzünüz qeydiyyatda deyil. Rəhbərə müraciət edin.');
+    $('fName').textContent = j.name;
+    show('s-face'); busy = false;
+    scanFace();
+  } catch (e) {
+    $('msg').textContent = e.message; $('dots').classList.add('shake');
+    setTimeout(() => { $('dots').classList.remove('shake'); pin = ''; drawDots(); }, 350);
+  } finally { busy = false; }
+}
+
+// PIN-dən sonra: kamera → 3 kadr → orta deskriptor serverdə yoxlanır. Uyğun gəlməsə addımlar görünmür.
+async function scanFace() {
+  const cam = $('cam'), st = $('fstat'), id = ++scanId, gone = () => id !== scanId; // Ləğv edilibsə nəticə atılır
+  cam.className = 'cam'; $('fRetry').hidden = true; face = undefined;
+  try {
+    st.textContent = 'Kamera açılır…';
+    stopCam(); stopCam = await Face.open($('vid'));
+    if (gone()) return stopCam();
+    st.textContent = 'Yüklənir…';
+    await Face.load();
+    const shots = await Face.capture($('vid'), 3, (n, k) => {
+      st.textContent = k === 'none' ? 'Üz görünmür' : k === 'far' ? 'Telefonu yaxınlaşdırın' : `Yoxlanılır… ${n}/3`;
+    });
+    if (shots.length < 3) throw new Error('Üz tutulmadı. İşıqlı yerdə kameraya düz baxın.');
+    stopCam();
+    face = Face.mean(shots);
+    st.textContent = 'Təsdiqlənir…';
+    const j = await call('/api/who');
+    if (gone()) return;
+    cam.className = 'cam ok';
+    showActs(j);
+  } catch (e) {
+    stopCam(); if (gone()) return;
+    face = undefined; cam.className = 'cam bad';
+    st.textContent = e.name === 'NotAllowedError' ? 'Kameraya icazə verin (brauzer ayarlarında).' : e.message;
+    $('fRetry').hidden = false;
+  }
+}
+$('fRetry').onclick = scanFace;
+$('fCancel').onclick = reset;
+
+function showActs(j) {
+    $('who').textContent = j.name;
+    $('ava').textContent = j.name.trim()[0]?.toUpperCase() || '?';
+    const [label, c, bg] = ST[j.state];
+    $('st').textContent = label + (j.since && j.state !== 'none' ? ' · ' + fmtT(j.since) + '-dən' : '');
+    $('st').style.color = c; $('st').style.background = bg;
+    $('acts').innerHTML = j.allowed.map((t) => `<button class="act ${t}" data-t="${t}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ACT[t].icon}</svg><span>${ACT[t].t}<small>${ACT[t].d}</small></span></button>`).join('');
+    show('s-act');
+    resetTimer = setTimeout(reset, 30000); // telefon unudulsa ekran özü bağlanır
+}
+
+$('acts').addEventListener('click', async (e) => {
+  const t = e.target.closest('.act')?.dataset.t; if (!t || busy) return;
+  busy = true; clearTimeout(resetTimer);
+  try {
+    const j = await call('/api/punch', { type: t });
+    $('tick').style.background = `var(--${t === 'in' ? 'in' : t === 'out' ? 'ink' : t === 'break_start' ? 'bs' : 'be'})`;
+    $('doneTitle').textContent = ACT[t].done; $('doneName').textContent = j.name; $('doneTime').textContent = fmtT(j.ts);
+    const bar = document.querySelector('.bar i'); bar.style.animation = 'none'; bar.offsetWidth; bar.style.animation = '';
+    show('s-done'); navigator.vibrate?.(60);
+    resetTimer = setTimeout(reset, 5000);
+  } catch (e) { $('msg2').textContent = e.message; } finally { busy = false; }
+});
+$('cancel').onclick = reset;
+$('s-done').onclick = reset;
+
+if (q) { reset(); Face.load().catch(() => {}); } else show('s-noqr'); // modellər PIN yazılarkən yüklənsin
+</script>
+</body>
+</html>

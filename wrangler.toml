@@ -1,0 +1,14 @@
+# İşçi qeydiyyatı: QR ilə gəliş / fasilə / gediş. Statik səhifələr public/, API src/worker.js, data D1.
+name = "isci-qeydiyyat"
+main = "src/worker.js"
+account_id = "1bab19ad62206fe17016ce3b3c4fc6cb"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[assets]
+directory = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "isci-qeydiyyat-db"
+database_id = "c45d14bd-c300-4a49-9856-16451ad2480c"

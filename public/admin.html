@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>İşçi qeydiyyatı · İdarə</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<style>
+:root{--ink:#1d2b53;--ink2:#5a6485;--line:#e3e6ef;--bg:#f4f5f9;
+  --in:#169a64;--in-t:#e3f5ec;--bs:#e08a00;--bs-t:#fff1d9;--be:#2d6ae0;--be-t:#e3ecfd;--out:#d9473d;--out-t:#fde6e4}
+*{box-sizing:border-box;margin:0}
+body{font-family:Manrope,system-ui,sans-serif;color:var(--ink);background:var(--bg);font-size:15px}
+button,input,select{font:inherit;color:inherit}
+.head{background:var(--ink);color:#fff;padding:18px 24px 0}
+.head-in{max-width:1080px;margin:0 auto}
+.brand{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand b{font-size:19px;font-weight:800}
+.brand span{opacity:.65;font-weight:600;font-size:13px}
+.tabs{display:flex;gap:4px;margin-top:16px;overflow-x:auto}
+.tabs button{background:none;border:0;color:#fff;opacity:.65;padding:12px 16px;font-weight:700;border-radius:12px 12px 0 0;cursor:pointer;white-space:nowrap}
+.tabs button.on{opacity:1;background:var(--bg);color:var(--ink)}
+main{max-width:1080px;margin:0 auto;padding:22px 24px 60px}
+.panel{background:#fff;border-radius:18px;box-shadow:0 1px 0 var(--line),0 10px 30px -22px rgba(29,43,83,.4);padding:20px}
+.panel+.panel{margin-top:16px}
+h2{font-size:18px;font-weight:800;margin-bottom:14px}
+.muted{color:var(--ink2);font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.stat{border-radius:16px;padding:16px 18px}
+.stat b{font-size:34px;font-weight:800;font-variant-numeric:tabular-nums;display:block;line-height:1.1}
+.stat span{font-weight:700;font-size:14px}
+.s-in{background:var(--in-t);color:var(--in)}.s-bs{background:var(--bs-t);color:var(--bs)}.s-out{background:#eef0f6;color:var(--ink2)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:12px;font-weight:700;color:var(--ink2);padding:10px 10px;border-bottom:1px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.tw{overflow-x:auto}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.tag::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pin{font-weight:800;letter-spacing:.15em;background:#eef0f6;padding:4px 10px;border-radius:8px}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:700;cursor:pointer;background:var(--ink);color:#fff;transition:transform .08s}
+.btn:active{transform:scale(.97)}
+.btn.soft{background:#eef0f6;color:var(--ink)}
+.btn.sm{padding:6px 12px;font-size:13px;border-radius:10px}
+.btn.red{background:var(--out-t);color:var(--out)}
+.btn.green{background:var(--in-t);color:var(--in)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+label{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--ink2)}
+input,select{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;min-width:0}
+input:focus,select:focus{outline:none;border-color:var(--be)}
+.grow{flex:1;min-width:180px}
+.off td{opacity:.5}
+.warn{color:var(--out);font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-bottom:16px}
+.sum div{background:#f7f8fb;border-radius:14px;padding:14px 16px}
+.sum b{display:block;font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.qrwrap{display:grid;grid-template-columns:auto 1fr;gap:28px;align-items:center}
+#qr{background:#fff;padding:16px;border-radius:18px;border:1.5px solid var(--line)}
+#qr svg{display:block;width:260px;height:260px}
+.url{word-break:break-all;font-size:13px;background:#f7f8fb;padding:10px 12px;border-radius:10px;margin:12px 0}
+.login{max-width:380px;margin:12vh auto 0}
+.note{background:var(--bs-t);color:#8a5300;border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.how{margin:14px 0 0 20px;display:grid;gap:6px;font-weight:600}
+.ok{color:var(--in);font-weight:700}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;transition:.2s;pointer-events:none}
+.toast.on{opacity:1}
+dialog{border:0;border-radius:20px;padding:22px;width:min(360px,calc(100% - 28px));text-align:center;color:var(--ink)}
+dialog::backdrop{background:rgba(13,21,48,.55)}
+.cam{width:230px;height:230px;margin:16px auto 12px;border-radius:50%;overflow:hidden;background:#0d1530;box-shadow:0 0 0 5px var(--line)}
+.cam.ok{box-shadow:0 0 0 5px var(--in)}
+.cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.fdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--out)}.fdot.on{background:var(--in)}
+[hidden]{display:none!important}
+/* çap: yalnız QR vərəqi */
+#print{display:none}
+@media print{body>*:not(#print){display:none!important}#print{display:block;text-align:center;padding-top:40px}
+  #print h1{font-size:40px;font-weight:800}#print p{font-size:20px;margin:10px 0 30px;color:#444}#print svg{width:13cm;height:13cm}}
+@media (max-width:640px){.stats{grid-template-columns:1fr 1fr 1fr}.stat b{font-size:26px}.qrwrap{grid-template-columns:1fr}main{padding:16px}}
+</style>
+</head>
+<body>
+
+<section class="login panel" id="login" hidden>
+  <h2>İdarə paneli</h2>
+  <form id="loginForm" class="row"><label class="grow">Parol<input type="password" id="pw" autocomplete="current-password" required></label><button class="btn">Daxil ol</button></form>
+  <p class="warn" id="loginMsg" style="margin-top:10px"></p>
+</section>
+
+<div id="app" hidden>
+<header class="head"><div class="head-in">
+  <div class="brand"><b>İşçi qeydiyyatı</b><span id="today"></span></div>
+  <nav class="tabs" id="tabs">
+    <button data-tab="live" class="on">İndi</button><button data-tab="report">Hesabat</button><button data-tab="emps">İşçilər</button><button data-tab="qr">QR kod</button><button data-tab="wifi">Wi-Fi</button>
+  </nav>
+</div></header>
+<main>
+  <section data-pane="live">
+    <div class="note" id="wifiWarn" hidden><b>Məkanın Wi-Fi-ı hələ əlavə edilməyib.</b> İndi işçilər istənilən internetdən qeyd edə bilir. <button class="btn sm" onclick="openTab('wifi')">Wi-Fi-ı əlavə et</button></div>
+    <div class="stats"><div class="stat s-in"><b id="cIn">0</b><span>İşdədir</span></div><div class="stat s-bs"><b id="cBs">0</b><span>Fasilədədir</span></div><div class="stat s-out"><b id="cOut">0</b><span>İşdə deyil</span></div></div>
+    <div class="panel"><h2>Bu an</h2><div class="tw"><table><thead><tr><th>İşçi</th><th>Vəziyyət</th><th>Son qeyd</th></tr></thead><tbody id="liveBody"></tbody></table></div></div>
+  </section>
+
+  <section data-pane="report" hidden>
+    <div class="panel">
+      <form class="row" id="repForm">
+        <label>Başlanğıc<input type="date" id="from" required></label>
+        <label>Son<input type="date" id="to" required></label>
+        <label class="grow">İşçi<select id="repEmp"><option value="">Hamısı</option></select></label>
+        <button class="btn">Göstər</button>
+        <button type="button" class="btn soft" id="csv">Excel (CSV)</button>
+      </form>
+    </div>
+    <div class="panel">
+      <div class="sum" id="repSum"></div>
+      <div class="tw"><table><thead><tr><th>Tarix</th><th>İşçi</th><th>Gəliş</th><th>Fasilələr</th><th>Gediş</th><th>Fasilə</th><th>İş vaxtı</th></tr></thead><tbody id="repBody"></tbody></table></div>
+    </div>
+  </section>
+
+  <section data-pane="emps" hidden>
+    <div class="panel"><h2>İşçi əlavə et</h2>
+      <form class="row" id="addForm"><label class="grow">Ad, soyad<input id="nName" required maxlength="60" placeholder="Məs. Aysel Məmmədova"></label>
+        <label class="grow">Vəzifə<input id="nRole" maxlength="40" placeholder="Məs. Ofisiant"></label><button class="btn">Əlavə et</button></form>
+      <p class="muted" style="margin-top:10px">Hər işçiyə 4 rəqəmli PIN avtomatik verilir. PIN-i yalnız işçinin özünə deyin. Sonra «Üzü çək» ilə işçinin üzünü qeydə alın: üzü qeydə alınmayan işçi qeyd edə bilmir.</p>
+    </div>
+    <div class="panel"><h2>İşçilər</h2><div class="tw"><table><thead><tr><th>Ad</th><th>Vəzifə</th><th>PIN</th><th>Üz</th><th></th></tr></thead><tbody id="empBody"></tbody></table></div></div>
+  </section>
+
+  <section data-pane="qr" hidden>
+    <div class="panel qrwrap">
+      <div id="qr"></div>
+      <div><h2>Giriş QR kodu</h2>
+        <p class="muted">Bu kodu çap edib iş yerinin girişinə vurun. İşçi telefonun kamerası ilə oxuyur, PIN-ini yazır və «Gəldim», «Fasilə» və ya «Gedirəm» düyməsini basır.</p>
+        <div class="url" id="qrUrl"></div>
+        <div class="row"><button class="btn" id="printBtn">Çap et</button><button class="btn soft" id="copyBtn">Linki kopyala</button></div>
+      </div>
+    </div>
+  </section>
+  <section data-pane="wifi" hidden>
+    <div class="panel">
+      <h2>Yalnız məkanın Wi-Fi-ı</h2>
+      <p class="muted">Bu siyahıya əlavə olunan Wi-Fi-dan başqa heç bir internetdən (mobil internet, ev Wi-Fi-ı) qeyd etmək olmur.</p>
+      <ol class="how"><li>Bu kompüteri (və ya telefonu) <b>məkanın Wi-Fi-ına</b> qoşun.</li><li>Aşağıdakı düyməni basın.</li><li>Hazırdır. Siyahı boş olduqda məhdudiyyət yoxdur.</li></ol>
+      <div class="row" style="margin-top:14px"><label class="grow">Ad (istəyə görə)<input id="netLabel" maxlength="40" placeholder="Məs. Məkan Wi-Fi"></label><button class="btn" id="addNet">Hazırda qoşulduğum Wi-Fi-ı əlavə et</button></div>
+      <p class="muted" style="margin-top:10px">Hazırkı internet ünvanınız: <b id="curNet">…</b> <span id="curOk"></span></p>
+    </div>
+    <div class="panel"><h2>İcazəli şəbəkələr</h2><div class="tw"><table><thead><tr><th>Ad</th><th>Ünvan</th><th></th></tr></thead><tbody id="netBody"></tbody></table></div>
+      <p class="muted" style="margin-top:12px">İnternet provayderi ünvanı dəyişsə, işçilər «yalnız iş yerinin Wi-Fi-ından» xətası görəcək. Onda məkanda yenidən bu düyməni basın.</p></div>
+  </section>
+</main>
+</div>
+<div id="print"><h1>İşə gəliş · gediş</h1><p>Telefonun kamerası ilə oxudun və PIN kodunuzu yazın</p><div id="qrPrint"></div></div>
+<div class="toast" id="toast"></div>
+<dialog id="faceDlg">
+  <h2 id="fdName" style="margin:0"></h2>
+  <p class="muted">İşçi kameraya düz baxsın, başını azca sağa-sola çevirsin</p>
+  <div class="cam" id="fdCam"><video id="fdVid" playsinline muted></video></div>
+  <p id="fdSt" style="font-weight:700;min-height:22px"></p>
+  <div class="row" style="justify-content:center;margin-top:10px">
+    <button class="btn" id="fdGo">Çək</button><button class="btn red" id="fdDel" hidden>Üzü sil</button><button class="btn soft" id="fdClose">Bağla</button>
+  </div>
+</dialog>
+<script src="/face/face-api.js"></script>
+<script src="/face/scan.js"></script>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const AY = ['yanvar','fevral','mart','aprel','may','iyun','iyul','avqust','sentyabr','oktyabr','noyabr','dekabr'];
+const HG = ['bazar','bazar ertəsi','çərşənbə axşamı','çərşənbə','cümə axşamı','cümə','şənbə'];
+const baku = (ts) => new Date(ts + 4 * 3600e3); // UTC+4; getUTC* ilə oxunur (brauzerin az-AZ dəstəyi zəifdir)
+const p2 = (n) => String(n).padStart(2, '0');
+const fT = (ts) => { if (!ts) return ''; const d = baku(ts); return p2(d.getUTCHours()) + ':' + p2(d.getUTCMinutes()); };
+const fD = (ts) => { const d = baku(ts); return `${d.getUTCDate()} ${AY[d.getUTCMonth()].slice(0, 3)}`; };
+const dur = (ms) => ms == null ? '' : `${Math.floor(ms / 3600e3)} s ${String(Math.round(ms % 3600e3 / 60e3)).padStart(2, '0')} dəq`;
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const bakuToday = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0, 10);
+const LABEL = { none: ['Hələ gəlməyib', 'var(--ink2)', '#eef0f6'], out: ['Gedib', 'var(--ink2)', '#eef0f6'], in: ['İşdədir', 'var(--in)', 'var(--in-t)'],
+  break_end: ['İşdədir', 'var(--in)', 'var(--in-t)'], break_start: ['Fasilədədir', 'var(--bs)', 'var(--bs-t)'] };
+const tag = (st) => { const [l, c, b] = LABEL[st]; return `<span class="tag" style="color:${c};background:${b}">${l}</span>`; };
+const toast = (t) => { $('toast').textContent = t; $('toast').classList.add('on'); setTimeout(() => $('toast').classList.remove('on'), 2200); };
+
+let KEY = localStorage.getItem('adminKey') || '';
+async function api(path, body) {
+  const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'x-admin': KEY, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+  const j = await r.json().catch(() => ({ error: 'Bağlantı xətası' }));
+  if (r.status === 401) { localStorage.removeItem('adminKey'); showLogin(j.error); throw new Error(j.error); }
+  if (!r.ok) { toast(j.error); throw new Error(j.error); }
+  return j;
+}
+function showLogin(m = '') { $('app').hidden = true; $('login').hidden = false; $('loginMsg').textContent = m; }
+$('loginForm').onsubmit = async (e) => { e.preventDefault(); KEY = $('pw').value; localStorage.setItem('adminKey', KEY); start(); };
+
+// ---- tablar
+$('tabs').onclick = (e) => { const t = e.target.dataset.tab; if (t) openTab(t); };
+function openTab(t) {
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
+  document.querySelectorAll('[data-pane]').forEach((p) => p.hidden = p.dataset.pane !== t);
+  ({ live: loadLive, report: loadReport, emps: loadEmps, qr: loadQr, wifi: loadNets })[t]();
+}
+
+// ---- İndi
+async function loadLive() {
+  const j = await api('/api/admin/live');
+  { const d = baku(j.now); $('today').textContent = `${d.getUTCDate()} ${AY[d.getUTCMonth()]}, ${HG[d.getUTCDay()]}`; }
+  let a = 0, b = 0;
+  $('liveBody').innerHTML = j.rows.map((r) => {
+    let st = r.state;
+    if ((st === 'out' || st === 'none') && r.ts && new Date(r.ts + 4 * 3600e3).toISOString().slice(0, 10) !== j.today) st = 'none';
+    if (st === 'in' || st === 'break_end') a++; else if (st === 'break_start') b++;
+    return `<tr><td><b>${esc(r.name)}</b><div class="muted">${esc(r.role)}</div></td><td>${tag(st)}</td><td class="muted">${r.ts ? fD(r.ts) + ', ' + fT(r.ts) : '—'}</td></tr>`;
+  }).join('') || '<tr><td colspan="3" class="muted">Hələ işçi yoxdur. «İşçilər» bölməsindən əlavə edin.</td></tr>';
+  $('cIn').textContent = a; $('cBs').textContent = b; $('cOut').textContent = j.rows.length - a - b;
+}
+setInterval(() => { if (!$('app').hidden && !document.querySelector('[data-pane="live"]').hidden) loadLive().catch(() => {}); }, 30000);
+
+// ---- İşçilər
+let EMPS = [];
+async function loadEmps() {
+  EMPS = await api('/api/admin/employees');
+  $('empBody').innerHTML = EMPS.map((e) => `<tr class="${e.active ? '' : 'off'}"><td><b>${esc(e.name)}</b>${e.active ? '' : ' <span class="muted">(deaktiv)</span>'}</td><td class="muted">${esc(e.role)}</td>
+    <td><span class="pin">${e.pin}</span></td><td style="white-space:nowrap"><span class="fdot ${e.hasFace ? 'on' : ''}"></span>${e.hasFace ? 'Var' : '<span style="color:var(--out);font-weight:700">Yoxdur</span>'}</td><td style="text-align:right;white-space:nowrap">
+    <button class="btn sm ${e.hasFace ? 'soft' : ''}" data-a="face" data-id="${e.id}">${e.hasFace ? 'Üzü yenilə' : 'Üzü çək'}</button>
+    <button class="btn sm soft" data-a="pin" data-id="${e.id}">Yeni PIN</button>
+    <button class="btn sm ${e.active ? 'red' : 'green'}" data-a="act" data-id="${e.id}" data-v="${e.active ? 0 : 1}">${e.active ? 'Deaktiv et' : 'Aktiv et'}</button></td></tr>`).join('')
+    || '<tr><td colspan="5" class="muted">Hələ işçi yoxdur.</td></tr>';
+  $('repEmp').innerHTML = '<option value="">Hamısı</option>' + EMPS.map((e) => `<option value="${e.id}">${esc(e.name)}</option>`).join('');
+}
+$('addForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const r = await api('/api/admin/employees', { name: $('nName').value, role: $('nRole').value });
+  $('nName').value = $('nRole').value = ''; toast(`${r.name} əlavə edildi · PIN ${r.pin}`); loadEmps();
+};
+$('empBody').onclick = async (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const emp = EMPS.find((x) => x.id == b.dataset.id);
+  if (b.dataset.a === 'face') return openFace(emp);
+  if (b.dataset.a === 'pin') { if (!confirm(`${emp.name} üçün yeni PIN yaradılsın? Köhnə PIN işləməyəcək.`)) return; await api(`/api/admin/employees/${emp.id}`, { resetPin: true }); }
+  else { if (b.dataset.v === '0' && !confirm(`${emp.name} deaktiv edilsin? Qeydləri hesabatda qalır.`)) return; await api(`/api/admin/employees/${emp.id}`, { active: +b.dataset.v }); }
+  loadEmps();
+};
+
+// ---- Üz qeydiyyatı: 5 kadr çəkilir, deskriptorlar serverdə saxlanır (şəkil saxlanmır)
+let fdEmp, fdStop = () => {};
+async function openFace(emp) {
+  fdEmp = emp; $('fdName').textContent = emp.name; $('fdDel').hidden = !emp.hasFace; $('fdCam').className = 'cam';
+  $('faceDlg').showModal(); $('fdGo').disabled = true; $('fdSt').textContent = 'Kamera açılır…';
+  try { fdStop = await Face.open($('fdVid')); $('fdSt').textContent = 'Yüklənir…'; await Face.load(); $('fdSt').textContent = 'Hazırdır'; $('fdGo').disabled = false; }
+  catch (e) { $('fdSt').textContent = e.name === 'NotAllowedError' ? 'Kameraya icazə verin' : 'Kamera açılmadı: ' + e.message; }
+}
+$('fdGo').onclick = async () => {
+  $('fdGo').disabled = true;
+  const shots = await Face.capture($('fdVid'), 5, (n, k) => { $('fdSt').textContent = k === 'none' ? 'Üz görünmür' : k === 'far' ? 'Yaxınlaşın' : `Çəkilir… ${n}/5`; });
+  if (shots.length < 5) { $('fdSt').textContent = 'Üz tutulmadı, yenidən çəkin'; $('fdGo').disabled = false; return; }
+  try { await api(`/api/admin/employees/${fdEmp.id}/face`, { samples: shots }); } catch { $('fdGo').disabled = false; return; }
+  $('fdCam').className = 'cam ok'; $('fdSt').textContent = 'Üz qeydə alındı'; toast(`${fdEmp.name}: üz qeydə alındı`);
+  setTimeout(() => $('faceDlg').close(), 900);
+};
+$('fdDel').onclick = async () => {
+  if (!confirm(`${fdEmp.name}: üz silinsin? Yenidən çəkilənə qədər qeyd edə bilməyəcək.`)) return;
+  await api(`/api/admin/employees/${fdEmp.id}/face`, { clear: true }); $('faceDlg').close();
+};
+$('fdClose').onclick = () => $('faceDlg').close();
+$('faceDlg').onclose = () => { fdStop(); fdStop = () => {}; loadEmps(); };
+
+// ---- Hesabat
+let REP = [];
+async function loadReport() {
+  if (!EMPS.length) await loadEmps();
+  if (!$('from').value) { const t = bakuToday(); $('to').value = t; $('from').value = t.slice(0, 8) + '01'; }
+  const j = await api(`/api/admin/report?from=${$('from').value}&to=${$('to').value}`);
+  REP = j.rows.filter((r) => !$('repEmp').value || r.emp_id == $('repEmp').value);
+  const per = {};
+  for (const r of REP) { const p = per[r.emp_id] ??= { name: r.name, days: 0, work: 0, brk: 0 }; p.days++; p.work += r.workMs || 0; p.brk += r.breakMs; }
+  $('repSum').innerHTML = Object.values(per).map((p) => `<div><span class="muted">${esc(p.name)}</span><b>${dur(p.work)}</b><span class="muted">${p.days} gün · fasilə ${dur(p.brk)}</span></div>`).join('');
+  $('repBody').innerHTML = REP.slice().reverse().map((r, i) => `<tr><td>${fD(r.in)}</td><td><b>${esc(r.name)}</b></td><td>${fT(r.in)}</td>
+    <td class="muted">${r.breaks.map(([a, b]) => `${fT(a)}–${b ? fT(b) : '…'}`).join(', ') || '—'}</td>
+    <td>${r.out ? fT(r.out) : r.status === 'open' ? tag('in') : `<span class="warn">Qeyd yoxdur</span> <button class="btn sm soft" data-fix="${REP.length - 1 - i}">Əlavə et</button>`}</td>
+    <td>${dur(r.breakMs)}</td><td><b>${r.workMs == null ? '—' : dur(r.workMs)}</b></td></tr>`).join('')
+    || '<tr><td colspan="7" class="muted">Bu aralıqda qeyd yoxdur.</td></tr>';
+}
+$('repForm').onsubmit = (e) => { e.preventDefault(); loadReport(); };
+$('repBody').onclick = async (e) => {
+  const i = e.target.dataset.fix; if (i == null) return;
+  const r = REP[i];
+  const t = prompt(`${r.name} ${fD(r.in)} günü neçədə gedib? (SS:DD)`, '18:00'); if (!t) return;
+  const m = t.match(/^(\d{1,2}):(\d{2})$/); if (!m) return toast('Vaxtı 18:00 kimi yazın');
+  const day = new Date(r.in + 4 * 3600e3).toISOString().slice(0, 10);
+  let ts = Date.parse(`${day}T${m[1].padStart(2, '0')}:${m[2]}:00+04:00`);
+  if (ts <= r.in) ts += 86400e3; // gecə növbəsi: ertəsi gün
+  await api('/api/admin/events', { emp_id: r.emp_id, type: 'out', ts }); toast('Gediş əlavə edildi'); loadReport();
+};
+$('csv').onclick = () => {
+  const rows = [['Tarix', 'İşçi', 'Vəzifə', 'Gəliş', 'Gediş', 'Fasilə (dəq)', 'İş vaxtı (saat)']].concat(REP.map((r) => [
+    new Date(r.in + 4 * 3600e3).toISOString().slice(0, 10), r.name, r.role, fT(r.in), r.out ? fT(r.out) : '',
+    Math.round(r.breakMs / 60e3), r.workMs == null ? '' : (r.workMs / 3600e3).toFixed(2).replace('.', ',')]));
+  const csv = '﻿' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `hesabat_${$('from').value}_${$('to').value}.csv`; a.click();
+};
+
+// ---- Wi-Fi
+async function loadNets() {
+  const j = await api('/api/admin/networks');
+  $('wifiWarn').hidden = j.rows.length > 0;
+  if (document.querySelector('[data-pane="wifi"]').hidden) return;
+  $('curNet').textContent = j.current || '?';
+  $('curOk').innerHTML = j.rows.some((r) => r.net === j.current) ? '<span class="ok">· bu şəbəkə icazəlidir</span>' : '';
+  $('netBody').innerHTML = j.rows.map((r) => `<tr><td><b>${esc(r.label || 'Wi-Fi')}</b></td><td class="muted">${esc(r.net)}</td>
+    <td style="text-align:right"><button class="btn sm red" data-del="${r.id}">Sil</button></td></tr>`).join('')
+    || '<tr><td colspan="3" class="muted">Hələ şəbəkə yoxdur: işçilər istənilən internetdən qeyd edə bilir.</td></tr>';
+}
+// Telefon Wi-Fi-da həm IPv4, həm IPv6 ilə çıxa bilər: hər ikisini tapırıq
+const ipOf = (u) => fetch(u, { signal: AbortSignal.timeout(4000) }).then((r) => r.json()).then((j) => j.ip).catch(() => null);
+$('addNet').onclick = async () => {
+  $('addNet').disabled = true;
+  try {
+    const extra = (await Promise.all([ipOf('https://api4.ipify.org?format=json'), ipOf('https://api6.ipify.org?format=json')])).filter(Boolean);
+    const r = await api('/api/admin/networks', { label: $('netLabel').value, extra });
+    toast(`Əlavə edildi: ${r.added.length} ünvan`); $('netLabel').value = ''; loadNets();
+  } finally { $('addNet').disabled = false; }
+};
+$('netBody').onclick = async (e) => {
+  const id = e.target.dataset.del; if (!id || !confirm('Bu şəbəkə silinsin? Oradan qeyd etmək mümkün olmayacaq.')) return;
+  await api(`/api/admin/networks/${id}/delete`, {}); loadNets();
+};
+
+// ---- QR
+let QR_URL = '';
+async function loadQr() {
+  QR_URL = (await api('/api/admin/qr')).url;
+  const q = qrcode(0, 'M'); q.addData(QR_URL); q.make();
+  $('qr').innerHTML = $('qrPrint').innerHTML = q.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
+  $('qrUrl').textContent = QR_URL;
+}
+$('printBtn').onclick = () => print();
+$('copyBtn').onclick = async () => { await navigator.clipboard.writeText(QR_URL); toast('Link kopyalandı'); };
+
+async function start() {
+  if (!KEY) return showLogin();
+  try { await loadLive(); $('login').hidden = true; $('app').hidden = false; loadEmps(); loadNets(); } catch {}
+}
+start();
+</script>
+</body>
+</html>
