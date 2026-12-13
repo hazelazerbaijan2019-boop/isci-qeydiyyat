@@ -66,5 +66,11 @@ window.Face = (() => {
     }
     return 'timeout';
   }
-  return { load, open, capture, mean, baseline, act };
+  // Kadrdan kiçik JPEG (rəhbər yoxlaması üçün): 240px en, ~10-20 KB
+  function snap(video, w = 240) {
+    const c = document.createElement('canvas'); c.width = w; c.height = Math.round(w * video.videoHeight / video.videoWidth) || w;
+    c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+    return c.toDataURL('image/jpeg', 0.6);
+  }
+  return { load, open, capture, mean, baseline, act, snap };
 })();

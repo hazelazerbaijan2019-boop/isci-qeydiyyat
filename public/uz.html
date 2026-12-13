@@ -68,9 +68,9 @@ ol{margin:18px 0 0;padding-left:22px;color:var(--ink2);font-size:15px;font-weigh
 
   <section id="s-done" hidden>
     <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-    <h1>Üzünüz qeydə alındı</h1>
+    <h1>Üzünüz göndərildi</h1>
     <p class="sub" id="doneName"></p>
-    <p class="sub">Bu səhifəni bağlaya bilərsiniz. İşə gələndə qapıdakı QR kodu oxudun və PIN kodunuzu yazın.</p>
+    <p class="sub">Rəhbər şəkli yoxlayıb təsdiqləyəndən sonra qüvvəyə minəcək. Bu səhifəni bağlaya bilərsiniz.</p>
   </section>
 
   <section id="s-err" hidden>
@@ -81,7 +81,7 @@ ol{margin:18px 0 0;padding-left:22px;color:var(--ink2);font-size:15px;font-weigh
 <p class="foot">Şəkil saxlanmır: yalnız üzün rəqəmsal ölçüləri qeydə alınır və yalnız iş qeydiyyatında təsdiq üçün istifadə olunur.</p>
 
 <script src="/face/face-api.js"></script>
-<script src="/face/scan.js"></script>
+<script src="/face/scan.js?v=2"></script>
 <script>
 const $ = (id) => document.getElementById(id);
 const t = new URLSearchParams(location.search).get('t') || '';
@@ -110,10 +110,12 @@ $('go').onclick = async () => {
 
 $('shoot').onclick = async () => {
   $('shoot').disabled = true; $('cam').className = 'cam';
+  let photo;
   const shots = await Face.capture($('vid'), 5, (n, k) => { $('fst').textContent = k === 'none' ? 'Üz görünmür' : k === 'far' ? 'Telefonu yaxınlaşdırın' : `Çəkilir… ${n}/5`; });
   if (shots.length < 5) { $('fst').innerHTML = '<span class="err">Üz tutulmadı. İşıqlı yerdə yenidən çəkin.</span>'; $('shoot').disabled = false; return; }
   $('fst').textContent = 'Yadda saxlanılır…';
-  try { await call({ samples: shots }); } catch (e) { return fail(e.message); }
+  photo = Face.snap($('vid'));
+  try { await call({ samples: shots, photo }); } catch (e) { return fail(e.message); }
   $('cam').className = 'cam ok'; stop(); $('doneName').textContent = NAME; show('s-done');
 };
 </script>

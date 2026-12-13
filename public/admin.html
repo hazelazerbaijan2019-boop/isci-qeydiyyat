@@ -80,6 +80,14 @@ input:focus,select:focus{outline:none;border-color:var(--ac)}
 .toast.on{opacity:1}
 dialog{margin:auto;border:0;border-radius:20px;padding:22px;width:min(360px,calc(100% - 28px));text-align:center;color:var(--ink);background:var(--surf);border:1px solid var(--line)}
 dialog::backdrop{background:rgba(0,0,0,.72)}
+#lockScr{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;place-items:center;background:var(--bg);padding:20px}
+#lockScr[open]{display:grid}
+#lockScr::backdrop{background:var(--bg)}
+#lockScr .panel{width:min(380px,100%);text-align:center}
+#lockScr .ico{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;margin:0 auto 14px;background:var(--in-t);color:var(--ac)}
+#lockScr form{margin-top:16px;text-align:left}
+body.locked dialog:not(#lockScr){visibility:hidden}
+.lockbtn{display:inline-flex;align-items:center;gap:6px}
 .cam{width:230px;height:230px;margin:16px auto 12px;border-radius:50%;overflow:hidden;background:#000;box-shadow:0 0 0 5px var(--line)}
 .cam.ok{box-shadow:0 0 0 5px var(--in)}
 .cam video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
@@ -97,6 +105,9 @@ dialog label{text-align:left}
 .day.off{background:var(--out-t);border-color:transparent;color:var(--out)}
 .day.today{outline:2px solid var(--ink);outline-offset:2px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.evr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line,#1b3333)}
+.evr b{min-width:52px}.evr .src{font-size:12px}.evr input[type=time]{width:120px;padding:6px 8px}
+.phs{display:flex;gap:10px;width:100%}.phs figure{margin:0;flex:1;text-align:center}.phs img{width:100%;border-radius:12px;display:block}.phs figcaption{font-size:12px;color:var(--ink2);margin-top:4px}
 .chip{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;font-weight:700;font-size:13px}
 .chip::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
 .chip.ok{background:var(--in-t);color:var(--in)}.chip.no{background:var(--out-t);color:var(--out)}
@@ -118,11 +129,20 @@ dialog label{text-align:left}
   <p class="warn" id="loginMsg" style="margin-top:10px"></p>
 </section>
 
+<dialog id="lockScr"><div class="panel">
+  <div class="ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+  <h2 style="margin-bottom:4px">Panel kilidlənib</h2>
+  <p class="muted"><b id="lockWho" style="color:var(--ink)"></b> · davam etmək üçün parolu yazın</p>
+  <form id="lockForm" class="row"><label class="grow">Parol<input type="password" id="lockPw" autocomplete="current-password" required></label><button class="btn">Aç</button></form>
+  <p class="warn" id="lockMsg" style="margin-top:10px"></p>
+  <button type="button" class="btn sm soft" id="lockOther" style="margin-top:8px">Başqa hesabla daxil ol</button>
+</div></dialog>
+
 <div id="app" hidden>
 <header class="head"><div class="head-in">
-  <div class="brand"><div style="display:flex;align-items:center;gap:14px"><img class="logo" src="/brand/df-access.png" width="180" height="27" alt="DF ACCESS"><i class="sep"></i><b>İdarə paneli</b></div><span id="today"></span></div>
+  <div class="brand"><div style="display:flex;align-items:center;gap:14px"><img class="logo" src="/brand/df-access.png" width="180" height="27" alt="DF ACCESS"><i class="sep"></i><b>İdarə paneli</b></div><span><span id="today"></span> · <b id="whoName"></b> <button class="btn sm soft lockbtn" id="lockBtn" title="Paneli kilidlə: davam etmək üçün parol lazım olacaq"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Kilidlə</button> <button class="btn sm soft" id="logout">Çıxış</button></span></div>
   <nav class="tabs" id="tabs">
-    <button data-tab="live" class="on">İndi</button><button data-tab="report">Hesabat</button><button data-tab="pay">Əməkhaqqı</button><button data-tab="emps">İşçilər</button><button data-tab="pos">Vəzifələr</button><button data-tab="sched">Cədvəl</button><button data-tab="qr">QR kod</button><button data-tab="wifi">Wi-Fi</button>
+    <button data-tab="live" class="on">İndi</button><button data-tab="report">Hesabat</button><button data-tab="pay">Əməkhaqqı</button><button data-tab="emps">İşçilər</button><button data-tab="pos">Vəzifələr</button><button data-tab="sched">Cədvəl</button><button data-tab="qr">QR kod</button><button data-tab="wifi">Wi-Fi</button><button data-tab="log">Jurnal</button><button data-tab="mgr" id="mgrTab" hidden>Rəhbərlər</button>
   </nav>
 </div></header>
 <main>
@@ -145,7 +165,7 @@ dialog label{text-align:left}
     </div>
     <div class="panel">
       <div class="sum" id="repSum"></div>
-      <div class="tw"><table><thead><tr><th>Tarix</th><th>İşçi</th><th>Gəliş</th><th>Fasilələr</th><th>Gediş</th><th>Fasilə</th><th>İş vaxtı</th></tr></thead><tbody id="repBody"></tbody></table></div>
+      <div class="tw"><table><thead><tr><th>Tarix</th><th>İşçi</th><th>Gəliş</th><th>Fasilələr</th><th>Gediş</th><th>Fasilə</th><th>İş vaxtı</th><th></th></tr></thead><tbody id="repBody"></tbody></table></div>
     </div>
   </section>
 
@@ -154,17 +174,30 @@ dialog label{text-align:left}
       <form class="row" id="payForm">
         <label>Ay<input type="month" id="payMonth" required></label>
         <label>Gecikmə güzəşti (dəq)<input type="number" id="grace" min="0" max="120" step="1" style="width:130px"></label>
+        <label>Gündəlik fasilə limiti (dəq)<input type="number" id="brkMin" min="0" max="480" step="5" style="width:150px" title="0 = limitsiz"></label>
         <button class="btn">Göstər</button>
         <button type="button" class="btn soft" id="payCsv">Excel (CSV)</button>
       </form>
-      <p class="muted" style="margin-top:10px">Ödəniləcək = aylıq maaş − gecikmə − erkən gediş − digər tutulmalar. Günün ilk gəlişi iş başlama saatından güzəştdən çox gecdirsə, bütün gecikmə dəqiqələri tutulur; son gedişi iş bitmə saatından güzəştdən çox tezdirsə, tez getdiyi dəqiqələr tutulur. Dəqiqənin qiyməti = maaş ÷ (ayda iş günü × gündəlik saat × 60).</p>
+      <p class="muted" style="margin-top:10px">Ödəniləcək = aylıq maaş − gecikmə − erkən gediş − fasilə artıqlığı − digər tutulmalar. «Gedirəm» vurulmayan növbədə işçi son qeydi anında getmiş sayılır (✎ ilə rəhbər gedişi əlavə edəndə düzəlir). Gündəlik fasilələrin cəmi limitdən çoxdursa, artıq dəqiqələr tutulur. Günün ilk gəlişi iş başlama saatından güzəştdən çox gecdirsə, bütün gecikmə dəqiqələri tutulur; son gedişi iş bitmə saatından güzəştdən çox tezdirsə, tez getdiyi dəqiqələr tutulur. Dəqiqənin qiyməti = maaş ÷ (ayda iş günü × gündəlik saat × 60).</p>
     </div>
     <div class="panel">
-      <div class="tw"><table><thead><tr><th>İşçi</th><th>Maaş</th><th>Gəldiyi gün</th><th>Gecikmə</th><th>Gecikmə tutulması</th><th>Erkən gediş</th><th>Digər tutulmalar</th><th>Ödəniləcək</th><th></th></tr></thead>
+      <div class="tw"><table><thead><tr><th>İşçi</th><th>Maaş</th><th>Gəldiyi gün</th><th>Gecikmə</th><th>Gecikmə tutulması</th><th>Erkən gediş</th><th>Fasilə artıqlığı</th><th>Digər tutulmalar</th><th>Ödəniləcək</th><th></th></tr></thead>
         <tbody id="payBody"></tbody><tfoot id="payFoot"></tfoot></table></div>
     </div>
     <div class="panel"><h2>Tutulmalar (<span id="dedMonth"></span>)</h2>
       <div class="tw"><table><thead><tr><th>Tarix</th><th>İşçi</th><th>Səbəb</th><th>Məbləğ</th><th></th></tr></thead><tbody id="dedBody"></tbody></table></div>
+    </div>
+    <div class="panel"><h2>Məzuniyyət, xəstəlik, bayram (<span id="lvMonth"></span>)</h2>
+      <form class="row" id="lvForm">
+        <label>Növ<select id="lvKind"><option value="mez">Məzuniyyət</option><option value="xes">Xəstəlik</option><option value="ica">İcazə</option><option value="bay">Bayram (hamı)</option></select></label>
+        <label>İşçi<select id="lvEmp"></select></label>
+        <label>Başlanğıc<input type="date" id="lvFrom" required></label>
+        <label>Son<input type="date" id="lvTo" required></label>
+        <label class="grow">Qeyd<input id="lvNote" maxlength="100" placeholder="məs. Novruz, həkim arayışı"></label>
+        <button class="btn">Əlavə et</button>
+      </form>
+      <p class="muted" style="margin-top:10px">Bu günlər «gəlmədi» sayılmır; həmin gün işə gəlsə belə gecikmə, erkən gediş və fasilə tutulması olmur. Bayram bütün işçilərə aiddir.</p>
+      <div class="tw" style="margin-top:8px"><table><thead><tr><th>Tarix</th><th>Növ</th><th>İşçi</th><th>Qeyd</th><th></th></tr></thead><tbody id="lvBody"></tbody></table></div>
     </div>
   </section>
 
@@ -217,6 +250,15 @@ dialog label{text-align:left}
     <div class="panel"><h2>İcazəli şəbəkələr</h2><div class="tw"><table><thead><tr><th>Ad</th><th>Ünvan</th><th></th></tr></thead><tbody id="netBody"></tbody></table></div>
       <p class="muted" style="margin-top:12px">İnternet provayderi ünvanı dəyişsə, işçilər «yalnız iş yerinin Wi-Fi-ından» xətası görəcək. Onda məkanda yenidən bu düyməni basın.</p></div>
   </section>
+  <section data-pane="log" hidden>
+    <div class="panel"><h2>Əməliyyat jurnalı</h2><p class="muted">Kim, nə vaxt, nəyi dəyişib (son 300 əməliyyat). Jurnalı silmək və ya dəyişmək olmur.</p>
+      <div class="tw"><table><thead><tr><th>Vaxt</th><th>Kim</th><th>Nə edib</th></tr></thead><tbody id="logBody"></tbody></table></div></div>
+  </section>
+  <section data-pane="mgr" hidden>
+    <div class="panel"><h2>Rəhbər hesabı yarat</h2><p class="muted">Hər rəhbər öz parolu ilə daxil olur; jurnalda adı ilə görünür. Rəhbərlər bütün bölmələrə baxa və dəyişə bilər, yalnız rəhbər hesabı yarada bilməz.</p>
+      <form class="row" id="mgrForm" style="margin-top:12px"><label class="grow">Ad<input id="mName" maxlength="40" required placeholder="Məs. Növbə rəhbəri Elvin"></label><label class="grow">Parol (ən azı 8 simvol)<input id="mPass" minlength="8" required autocomplete="new-password"></label><button class="btn">Yarat</button></form></div>
+    <div class="panel"><h2>Rəhbərlər</h2><div class="tw"><table><thead><tr><th>Ad</th><th>Yaradılıb</th><th></th></tr></thead><tbody id="mgrBody"></tbody></table></div></div>
+  </section>
 </main>
 </div>
 <div id="print"><h1>İşə gəliş · gediş</h1><p>Telefonun kamerası ilə oxudun və PIN kodunuzu yazın</p><div id="qrPrint"></div></div>
@@ -228,6 +270,20 @@ dialog label{text-align:left}
   <div class="row" style="justify-content:center;margin-top:10px">
     <button class="btn" id="lkCopy">Kopyala</button><button class="btn soft" id="lkShare" hidden>Göndər</button><button class="btn soft" id="lkClose">Bağla</button>
   </div>
+</dialog>
+<dialog id="evDlg" style="width:min(600px,94vw)">
+  <h2 id="evName" style="margin:0 0 4px"></h2>
+  <p class="muted" id="evInfo">İşçinin öz qeydini silmək olar, vaxtını dəyişmək olmaz. Rəhbərin daxil etdiyi qeydin vaxtı düzəldilə bilər. Hər dəyişiklik jurnala yazılır.</p>
+  <div id="evList" style="text-align:left;margin-top:8px"></div>
+  <form id="evAdd" class="row" style="margin-top:14px"><label>Qeyd<select id="evType"><option value="in">Gəliş</option><option value="break_start">Fasilə başı</option><option value="break_end">Fasilə sonu</option><option value="out">Gediş</option></select></label>
+    <label class="grow">Vaxt<input type="datetime-local" id="evTs" required></label><button class="btn sm">Əlavə et</button></form>
+  <div class="row" style="justify-content:center;margin-top:12px"><button type="button" class="btn soft" onclick="this.closest('dialog').close()">Bağla</button></div>
+</dialog>
+<dialog id="pendDlg" style="width:min(520px,94vw)">
+  <h2 id="pdnName" style="margin:0 0 4px"></h2>
+  <p class="muted">İşçi link ilə üzünü çəkib. Şəklin həqiqətən bu işçi olduğuna əmin olun: link başqasına verilə bilər.</p>
+  <div class="phs" id="pdnPhs" style="margin:14px 0"></div>
+  <div class="row" style="justify-content:center"><button class="btn green" id="pdnOk">Təsdiqlə</button><button class="btn red" id="pdnNo">Rədd et</button><button type="button" class="btn soft" onclick="this.closest('dialog').close()">Bağla</button></div>
 </dialog>
 <dialog id="outDlg">
   <h2 id="odName" style="margin:0 0 6px"></h2>
@@ -270,7 +326,7 @@ dialog label{text-align:left}
   </div>
 </dialog>
 <script src="/face/face-api.js"></script>
-<script src="/face/scan.js"></script>
+<script src="/face/scan.js?v=2"></script>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -286,6 +342,7 @@ const bakuToday = () => new Date(Date.now() + 4 * 3600e3).toISOString().slice(0,
 const LABEL = { none: ['Hələ gəlməyib', 'var(--ink2)', 'var(--surf2)'], out: ['Gedib', 'var(--ink2)', 'var(--surf2)'], in: ['İşdədir', 'var(--in)', 'var(--in-t)'],
   break_end: ['İşdədir', 'var(--in)', 'var(--in-t)'], break_start: ['Fasilədədir', 'var(--bs)', 'var(--bs-t)'] };
 LABEL.off = ['İstirahətdə', 'var(--ink2)', 'var(--surf2)'];
+LABEL.stale = ['Gediş qeyd olunmayıb', 'var(--out)', 'var(--out-t)'];
 const tag = (st) => { const [l, c, b] = LABEL[st]; return `<span class="tag" style="color:${c};background:${b}">${l}</span>`; };
 const toast = (t) => { $('toast').textContent = t; $('toast').classList.add('on'); setTimeout(() => $('toast').classList.remove('on'), 2200); };
 
@@ -305,7 +362,7 @@ $('tabs').onclick = (e) => { const t = e.target.dataset.tab; if (t) openTab(t); 
 function openTab(t) {
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === t));
   document.querySelectorAll('[data-pane]').forEach((p) => p.hidden = p.dataset.pane !== t);
-  ({ live: loadLive, report: loadReport, pay: loadPay, emps: loadEmps, pos: loadPos, sched: loadSched, qr: loadQr, wifi: loadNets })[t]();
+  ({ live: loadLive, report: loadReport, pay: loadPay, emps: loadEmps, pos: loadPos, sched: loadSched, qr: loadQr, wifi: loadNets, log: loadLog, mgr: loadMgr })[t]();
 }
 
 // ---- İndi
@@ -317,6 +374,7 @@ async function loadLive() {
     let st = r.state;
     if ((st === 'out' || st === 'none') && r.ts && new Date(r.ts + 4 * 3600e3).toISOString().slice(0, 10) !== j.today) st = 'none';
     if (st === 'none' && r.work === false) st = 'off';
+    if (r.stale) st = 'stale'; // 18 saatdan köhnə açıq növbə: işçi «Gedirəm» vurmadan gedib
     if (st === 'in' || st === 'break_end') a++; else if (st === 'break_start') b++;
     return `<tr><td><b>${esc(r.name)}</b><div class="muted">${esc(r.role)}</div></td><td>${tag(st)}</td><td class="muted">${r.ts ? fD(r.ts) + ', ' + fT(r.ts) : '—'}</td>
       <td style="text-align:right">${['in', 'break_start', 'break_end'].includes(r.state) ? `<button class="btn sm soft" data-out="${r.id}">Gedişi qeyd et</button>` : ''}</td></tr>`;
@@ -378,7 +436,7 @@ async function loadEmps() {
   [EMPS, POS] = await Promise.all([api('/api/admin/employees'), api('/api/admin/positions')]);
   if (!$('nRole').matches(':focus')) $('nRole').innerHTML = posOpts('');
   $('empBody').innerHTML = EMPS.map((e) => `<tr class="${e.active ? '' : 'off'}"><td><b>${esc(e.name)}</b>${e.active ? '' : ' <span class="muted">(deaktiv)</span>'}</td><td><select data-role="${e.id}" style="max-width:220px">${posOpts(e.role)}</select></td>
-    <td><span class="pin">${e.pin}</span></td><td style="white-space:nowrap"><span class="fdot ${e.hasFace ? 'on' : ''}"></span>${e.hasFace ? 'Var' : '<span style="color:var(--out);font-weight:700">Yoxdur</span>'}</td><td style="text-align:right;white-space:nowrap">
+    <td><span class="pin">${e.pin}</span></td><td style="white-space:nowrap"><span class="fdot ${e.hasFace ? 'on' : ''}"></span>${e.hasFace ? 'Var' : '<span style="color:var(--out);font-weight:700">Yoxdur</span>'}${e.pending ? ` <button class="btn sm" data-a="pend" data-id="${e.id}">Təsdiq gözləyir</button>` : ''}</td><td style="text-align:right;white-space:nowrap">
     <button class="btn sm ${e.hasFace ? 'soft' : ''}" data-a="face" data-id="${e.id}">${e.hasFace ? 'Görünüş əlavə et' : 'Üzü çək'}</button>
     ${e.active ? `<button class="btn sm soft" data-a="link" data-id="${e.id}">Link</button>` : ''}
     <button class="btn sm soft" data-a="pin" data-id="${e.id}">Yeni PIN</button>
@@ -402,10 +460,23 @@ $('empBody').onclick = async (e) => {
   const emp = EMPS.find((x) => x.id == b.dataset.id);
   if (b.dataset.a === 'face') return openFace(emp);
   if (b.dataset.a === 'link') return openLink(emp);
+  if (b.dataset.a === 'pend') return openPend(emp);
   if (b.dataset.a === 'pin') { if (!confirm(`${emp.name} üçün yeni PIN yaradılsın? Köhnə PIN işləməyəcək.`)) return; await api(`/api/admin/employees/${emp.id}`, { resetPin: true }); }
   else { if (b.dataset.v === '0' && !confirm(`${emp.name} deaktiv edilsin? Qeydləri hesabatda qalır.`)) return; await api(`/api/admin/employees/${emp.id}`, { active: +b.dataset.v }); }
   loadEmps();
 };
+
+// ---- Link ilə çəkilmiş üzün təsdiqi (yeni şəkil ↔ qeydiyyat şəkli)
+let pendEmp = null;
+async function openPend(emp) {
+  pendEmp = emp; const j = await api(`/api/admin/employees/${emp.id}/pending`);
+  $('pdnName').textContent = `${emp.name} · üz təsdiqi`;
+  $('pdnPhs').innerHTML = `<figure><img src="${j.photo}" alt=""><figcaption>Link ilə çəkilən · ${fD(j.created_at)}, ${fT(j.created_at)}</figcaption></figure>` + (j.ref ? `<figure><img src="${j.ref}" alt=""><figcaption>Əvvəlki qeydiyyat</figcaption></figure>` : '');
+  $('pendDlg').showModal();
+}
+const pendDo = async (approve) => { await api(`/api/admin/employees/${pendEmp.id}/pending`, { approve }); $('pendDlg').close(); toast(`${pendEmp.name}: ${approve ? 'üz təsdiqləndi' : 'rədd edildi'}`); loadEmps(); };
+$('pdnOk').onclick = () => pendDo(true);
+$('pdnNo').onclick = () => pendDo(false);
 
 // ---- Vəzifələr
 const hrs = (h) => `${Math.floor(h)} s${h % 1 ? ` ${Math.round(h % 1 * 60)} dəq` : ''}`;
@@ -487,7 +558,7 @@ $('fdGo').onclick = async () => {
   $('fdGo').disabled = true;
   const shots = await Face.capture($('fdVid'), 5, (n, k) => { $('fdSt').textContent = k === 'none' ? 'Üz görünmür' : k === 'far' ? 'Yaxınlaşın' : `Çəkilir… ${n}/5`; });
   if (shots.length < 5) { $('fdSt').textContent = 'Üz tutulmadı, yenidən çəkin'; $('fdGo').disabled = false; return; }
-  try { await api(`/api/admin/employees/${fdEmp.id}/face`, { samples: shots }); } catch { $('fdGo').disabled = false; return; }
+  try { await api(`/api/admin/employees/${fdEmp.id}/face`, { samples: shots, photo: Face.snap($('fdVid')) }); } catch { $('fdGo').disabled = false; return; }
   $('fdCam').className = 'cam ok'; $('fdSt').textContent = 'Üz qeydə alındı'; toast(`${fdEmp.name}: üz qeydə alındı`);
   setTimeout(() => $('faceDlg').close(), 900);
 };
@@ -511,15 +582,84 @@ async function loadReport() {
   $('repBody').innerHTML = REP.slice().reverse().map((r, i) => `<tr><td>${fD(r.in)}</td><td><b>${esc(r.name)}</b></td><td>${fT(r.in)}</td>
     <td class="muted">${r.breaks.map(([a, b]) => `${fT(a)}–${b ? fT(b) : '…'}`).join(', ') || '—'}</td>
     <td>${r.out ? fT(r.out) + (r.outAdmin ? ` <span class="muted" title="Rəhbər qeyd edib">✎</span> <button class="btn sm soft" data-fix="${REP.length - 1 - i}">Düzəlt</button>` : '') : r.status === 'open' ? tag('in') : `<span class="warn">Qeyd yoxdur</span> <button class="btn sm soft" data-fix="${REP.length - 1 - i}">Əlavə et</button>`}</td>
-    <td>${dur(r.breakMs)}</td><td><b>${r.workMs == null ? '—' : dur(r.workMs)}</b></td></tr>`).join('')
-    || '<tr><td colspan="7" class="muted">Bu aralıqda qeyd yoxdur.</td></tr>';
+    <td>${dur(r.breakMs)}</td><td><b>${r.workMs == null ? '—' : dur(r.workMs)}</b></td>
+    <td style="text-align:right"><button class="btn sm soft" data-evs="${REP.length - 1 - i}">Qeydlər${r.evs.some((x) => x.photo) ? ' · şəkil' : ''}</button></td></tr>`).join('')
+    || '<tr><td colspan="8" class="muted">Bu aralıqda qeyd yoxdur.</td></tr>';
 }
 $('repForm').onsubmit = (e) => { e.preventDefault(); loadReport(); };
 $('repBody').onclick = async (e) => {
+  if (e.target.dataset.evs != null) return openEvs(REP[e.target.dataset.evs]);
   const i = e.target.dataset.fix; if (i == null) return;
   const r = REP[i], lb = r.breaks.at(-1);
   openOut({ emp_id: r.emp_id, name: r.name, base: lb ? lb[1] || lb[0] : r.in, end: null, id: r.out ? r.outId : null, cur: r.out, done: loadReport });
 };
+// ---- Növbənin bütün qeydləri: şəkil, sil, düzəlt (rəhbərinki), yeni qeyd
+const EVL = { in: 'Gəliş', break_start: 'Fasilə başı', break_end: 'Fasilə sonu', out: 'Gediş' };
+const localDT = (ts) => new Date(ts + 4 * 3600e3).toISOString().slice(0, 16);
+let evRow = null;
+function openEvs(r) {
+  evRow = r;
+  $('evName').textContent = `${r.name} · ${fD(r.in)} növbəsi`;
+  $('evList').innerHTML = r.evs.map((x) => `<div class="evr"><b>${fT(x.ts)}</b><span>${EVL[x.type]}</span><span class="src muted">${x.adm ? 'rəhbər daxil edib' : 'işçi özü (üz təsdiqli)'}</span>
+    <span style="flex:1"></span>${x.photo ? `<button class="btn sm soft" data-ph="${x.id}">Şəkil</button>` : x.adm ? '' : '<span class="src warn">şəkil yoxdur</span>'}
+    ${x.adm ? `<input type="time" value="${fT(x.ts)}" data-et="${x.id}"><button class="btn sm soft" data-es="${x.id}">Saxla</button>` : ''}
+    <button class="btn sm red" data-ed="${x.id}">Sil</button><div class="phs" id="ph${x.id}" hidden></div></div>`).join('');
+  $('evTs').value = localDT((r.out || r.evs.at(-1).ts) + 60e3);
+  $('evDlg').showModal();
+}
+const evDone = (m) => { $('evDlg').close(); toast(m); loadReport(); };
+$('evList').onclick = async (e) => {
+  const d = e.target.dataset;
+  if (d.ph) { const box = $('ph' + d.ph); if (!box.hidden) return (box.hidden = true); const j = await api(`/api/admin/photo/${d.ph}`);
+    box.innerHTML = `<figure><img src="${j.jpg}" alt=""><figcaption>Qeyd anı</figcaption></figure>` + (j.ref ? `<figure><img src="${j.ref}" alt=""><figcaption>Qeydiyyat şəkli</figcaption></figure>` : '<figure><figcaption>Qeydiyyat şəkli yoxdur</figcaption></figure>'); box.hidden = false; return; }
+  if (d.ed) { const x = evRow.evs.find((v) => v.id == d.ed); if (!confirm(`${evRow.name}: ${fT(x.ts)} ${EVL[x.type].toLowerCase()} qeydi silinsin?`)) return;
+    await api(`/api/admin/events/${d.ed}`, { delete: true }); return evDone('Qeyd silindi'); }
+  if (d.es) { const x = evRow.evs.find((v) => v.id == d.es), v = document.querySelector(`[data-et="${d.es}"]`).value; if (!v) return;
+    await api(`/api/admin/events/${d.es}`, { ts: Date.parse(`${localDT(x.ts).slice(0, 10)}T${v}:00+04:00`) }); return evDone('Qeyd düzəldildi'); }
+};
+$('evAdd').onsubmit = async (e) => {
+  e.preventDefault();
+  await api('/api/admin/events', { emp_id: evRow.emp_id, type: $('evType').value, ts: Date.parse($('evTs').value + ':00+04:00') }); evDone('Qeyd əlavə edildi');
+};
+
+// ---- Jurnal və rəhbərlər
+async function loadLog() {
+  const rows = await api('/api/admin/audit');
+  $('logBody').innerHTML = rows.map((x) => `<tr><td class="muted" style="white-space:nowrap">${fD(x.ts)}, ${fT(x.ts)}</td><td><b>${esc(x.actor)}</b></td><td>${esc(x.action)}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Hələ əməliyyat yoxdur.</td></tr>';
+}
+async function loadMgr() {
+  const rows = await api('/api/admin/managers');
+  $('mgrBody').innerHTML = rows.map((x) => `<tr><td><b>${esc(x.name)}</b></td><td class="muted">${fD(x.created_at)}</td><td style="text-align:right"><button class="btn sm red" data-md="${x.id}" data-n="${esc(x.name)}">Sil</button></td></tr>`).join('') || '<tr><td colspan="3" class="muted">Hələ rəhbər hesabı yoxdur. İndi hamı sahib parolu ilə daxil olur.</td></tr>';
+}
+$('mgrForm').onsubmit = async (e) => { e.preventDefault(); await api('/api/admin/managers', { name: $('mName').value, pass: $('mPass').value }); toast(`${$('mName').value}: hesab yaradıldı`); $('mgrForm').reset(); loadMgr(); };
+$('mgrBody').onclick = async (e) => { const d = e.target.dataset; if (!d.md || !confirm(`${d.n} hesabı silinsin? Daha daxil ola bilməyəcək.`)) return; await api(`/api/admin/managers/${d.md}/delete`, {}); loadMgr(); };
+$('logout').onclick = () => { localStorage.removeItem('adminKey'); localStorage.removeItem('lockedAs'); KEY = ''; showLogin(); };
+
+// ---- Kilid: parol yaddaşdan silinir, səhifə (açıq pəncərələr, doldurulan formalar) olduğu kimi qalır
+let STARTED = false;
+function showLock(name) {
+  document.body.classList.add('locked'); $('app').hidden = true; $('login').hidden = true;
+  if (!$('lockScr').open) $('lockScr').showModal(); // modal: açıq pəncərələrin də üstündə
+  $('lockWho').textContent = name; $('lockMsg').textContent = ''; $('lockPw').value = ''; $('lockPw').focus();
+}
+$('lockBtn').onclick = () => {
+  const name = $('whoName').textContent;
+  KEY = ''; localStorage.removeItem('adminKey'); localStorage.setItem('lockedAs', name); showLock(name);
+};
+$('lockForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const pw = $('lockPw').value, r = await fetch('/api/admin/me', { headers: { 'x-admin': pw } }).catch(() => null);
+  const j = r ? await r.json().catch(() => ({})) : { error: 'Bağlantı xətası' };
+  if (!r || !r.ok) { $('lockMsg').textContent = j.error || 'Parol səhvdir'; $('lockPw').select(); return; }
+  KEY = pw; localStorage.setItem('adminKey', pw); localStorage.removeItem('lockedAs');
+  if (STARTED && j.name !== $('lockWho').textContent) return location.reload(); // başqa hesab: səlahiyyətlər fərqli ola bilər
+  document.body.classList.remove('locked'); $('lockScr').close();
+  if (!STARTED) return start();
+  $('app').hidden = false;
+};
+$('lockOther').onclick = () => { if (STARTED) { localStorage.removeItem('lockedAs'); return location.reload(); } localStorage.removeItem('lockedAs'); document.body.classList.remove('locked'); $('lockScr').close(); showLogin(); };
+$('lockScr').oncancel = (e) => e.preventDefault(); // Esc ilə bağlanmasın
+
 $('csv').onclick = () => {
   const rows = [['Tarix', 'İşçi', 'Vəzifə', 'Gəliş', 'Gediş', 'Fasilə (dəq)', 'İş vaxtı (saat)']].concat(REP.map((r) => [
     new Date(r.in + 4 * 3600e3).toISOString().slice(0, 10), r.name, r.role, fT(r.in), r.out ? fT(r.out) : '',
@@ -536,31 +676,56 @@ let PAY = null, payEmp = null;
 async function loadPay() {
   if (!$('payMonth').value) $('payMonth').value = bakuToday().slice(0, 7);
   PAY = await api(`/api/admin/pay?month=${$('payMonth').value}`);
-  $('grace').value = PAY.grace;
+  $('grace').value = PAY.grace; $('brkMin').value = PAY.break_min;
   const [y, mo] = PAY.month.split('-'); $('dedMonth').textContent = `${AY[mo - 1]} ${y}`;
   $('payBody').innerHTML = PAY.rows.map((r) => `<tr><td><b>${esc(r.name)}</b><div class="muted">${esc(r.role)} · ${r.start}-dan${r.pos ? '' : ' (öz saatı)'}</div></td>
     <td class="money">${r.set ? azn(r.salary_q) : '<span class="warn">Təyin edilməyib</span>'}</td>
-    <td>${r.week ? `${r.workDays} / ${r.days}` : r.workDays}${r.missed?.length ? `<div class="neg" title="${r.missed.map((d) => d.slice(8)).join(', ')}">gəlmədi: ${r.missed.length}</div>` : ''}</td>
+    <td>${r.week ? `${r.workDays} / ${r.days}` : r.workDays}${r.missed?.length ? `<div class="neg" title="${r.missed.map((d) => d.slice(8)).join(', ')}">gəlmədi: ${r.missed.length}</div>` : ''}${r.offs.length ? `<div class="muted" title="${r.offs.map((o) => `${o.date.slice(8)}: ${LV[o.kind]}`).join(', ')}">icazəli: ${r.offs.length}</div>` : ''}</td>
     <td>${r.lates.length ? `<span title="${esc(r.lates.map((l) => `${l.date.slice(8)}: ${l.min} dəq`).join(', '))}">${r.lates.length} dəfə · ${r.late_min} dəq</span>` : '<span class="muted">—</span>'}</td>
     <td class="money">${r.late_q ? `<span class="neg">−${azn(r.late_q)}</span>` : '<span class="muted">—</span>'}</td>
-    <td class="money">${r.earlies.length ? `<span title="${esc(r.earlies.map((l) => `${l.date.slice(8)}: ${l.min} dəq`).join(', '))}">${r.earlies.length} dəfə · ${r.early_min} dəq</span><div class="neg">−${azn(r.early_q)}</div>` : '<span class="muted">—</span>'}</td>
+    <td class="money">${r.earlies.length ? `<span title="${esc(r.earlies.map((l) => `${l.date.slice(8)}: ${l.min} dəq${l.noOut ? ' («Gedirəm» vurulmayıb)' : ''}`).join(', '))}">${r.earlies.length} dəfə · ${r.early_min} dəq</span>${r.earlies.some((l) => l.noOut) ? `<div class="warn">qeydsiz gediş: ${r.earlies.filter((l) => l.noOut).length}</div>` : ''}${r.early_q ? `<div class="neg">−${azn(r.early_q)}</div>` : ''}` : '<span class="muted">—</span>'}</td>
+    <td class="money">${r.brks.length ? `<span title="${esc(r.brks.map((l) => `${l.date.slice(8)}: +${l.min} dəq`).join(', '))}">${r.brks.length} dəfə · ${r.brk_min} dəq</span>${r.brk_q ? `<div class="neg">−${azn(r.brk_q)}</div>` : ''}` : '<span class="muted">—</span>'}</td>
     <td class="money">${r.manual_q ? `<span class="neg">−${azn(r.manual_q)}</span>` : '<span class="muted">—</span>'}</td>
     <td class="money">${r.set ? `<span class="${r.net_q < 0 ? 'neg' : 'net'}">${azn(r.net_q)}</span>` : '<span class="muted">—</span>'}</td>
     <td style="text-align:right;white-space:nowrap"><button class="btn sm soft" data-p="set" data-id="${r.emp_id}">Maaş</button>
       <button class="btn sm red" data-p="ded" data-id="${r.emp_id}">Tutulma</button></td></tr>`).join('')
-    || '<tr><td colspan="9" class="muted">Hələ işçi yoxdur.</td></tr>';
+    || '<tr><td colspan="10" class="muted">Hələ işçi yoxdur.</td></tr>';
   const sum = (k) => PAY.rows.reduce((a, r) => a + r[k], 0);
   $('payFoot').innerHTML = PAY.rows.length ? `<tr><td>Cəmi</td><td class="money">${azn(sum('salary_q'))}</td><td></td><td></td>
-    <td class="money">−${azn(sum('late_q'))}</td><td class="money">−${azn(sum('early_q'))}</td><td class="money">−${azn(sum('manual_q'))}</td><td class="money net">${azn(sum('net_q'))}</td><td></td></tr>` : '';
+    <td class="money">−${azn(sum('late_q'))}</td><td class="money">−${azn(sum('early_q'))}</td><td class="money">−${azn(sum('brk_q'))}</td><td class="money">−${azn(sum('manual_q'))}</td><td class="money net">${azn(sum('net_q'))}</td><td></td></tr>` : '';
   const nm = Object.fromEntries(PAY.rows.map((r) => [r.emp_id, r.name]));
   $('dedBody').innerHTML = PAY.deductions.slice().reverse().map((d) => `<tr><td>${fD(d.created_at)}</td><td><b>${esc(nm[d.emp_id] ?? '?')}</b></td>
     <td>${esc(d.reason)}</td><td class="money neg">−${azn(d.amount_q)}</td>
     <td style="text-align:right"><button class="btn sm red" data-del="${d.id}">Sil</button></td></tr>`).join('')
     || '<tr><td colspan="5" class="muted">Bu ay tutulma yoxdur.</td></tr>';
+  $('lvMonth').textContent = $('dedMonth').textContent;
+  const keep = $('lvEmp').value;
+  $('lvEmp').innerHTML = '<option value="">— seçin —</option>' + PAY.rows.map((r) => `<option value="${r.emp_id}">${esc(r.name)}</option>`).join('');
+  $('lvEmp').value = keep; lvKind();
+  const dd = (d) => `${d.slice(8)}.${d.slice(5, 7)}`;
+  $('lvBody').innerHTML = PAY.leaves.map((l) => `<tr><td>${dd(l.from_d)}${l.to_d !== l.from_d ? ' – ' + dd(l.to_d) : ''}</td><td><b>${LV[l.kind]}</b></td>
+    <td>${l.emp_id ? esc(nm[l.emp_id] ?? '?') : '<span class="muted">Hamı</span>'}</td><td class="muted">${esc(l.note)}</td>
+    <td style="text-align:right"><button class="btn sm red" data-lv="${l.id}">Sil</button></td></tr>`).join('')
+    || '<tr><td colspan="5" class="muted">Bu ay icazəli gün yoxdur.</td></tr>';
 }
+const LV = { mez: 'Məzuniyyət', xes: 'Xəstəlik', ica: 'İcazə', bay: 'Bayram' };
+function lvKind() { const b = $('lvKind').value === 'bay'; $('lvEmp').disabled = b; $('lvEmp').required = !b; if (b) $('lvEmp').value = ''; }
+$('lvKind').onchange = lvKind;
+$('lvFrom').onchange = () => { if (!$('lvTo').value || $('lvTo').value < $('lvFrom').value) $('lvTo').value = $('lvFrom').value; };
+$('lvForm').onsubmit = async (e) => {
+  e.preventDefault();
+  await api('/api/admin/leaves', { kind: $('lvKind').value, emp_id: +$('lvEmp').value || null, from: $('lvFrom').value, to: $('lvTo').value, note: $('lvNote').value });
+  toast(`${LV[$('lvKind').value]} əlavə edildi`); $('lvNote').value = ''; loadPay();
+};
+$('lvBody').onclick = async (e) => {
+  const id = e.target.dataset.lv; if (!id) return;
+  const l = PAY.leaves.find((x) => x.id == id);
+  if (!confirm(`${LV[l.kind]} (${l.from_d}${l.to_d !== l.from_d ? ' – ' + l.to_d : ''}) silinsin?`)) return;
+  await api(`/api/admin/leaves/${id}/delete`, {}); toast('Silindi'); loadPay();
+};
 $('payForm').onsubmit = async (e) => {
   e.preventDefault();
-  if (PAY && +$('grace').value !== PAY.grace) { await api('/api/admin/pay/settings', { grace: +$('grace').value }); toast('Güzəşt yadda saxlanıldı'); }
+  if (PAY && (+$('grace').value !== PAY.grace || +$('brkMin').value !== PAY.break_min)) { await api('/api/admin/pay/settings', { grace: +$('grace').value, break_min: +$('brkMin').value }); toast('Ayarlar yadda saxlanıldı'); }
   loadPay();
 };
 $('payBody').onclick = (e) => {
@@ -602,8 +767,8 @@ $('dedBody').onclick = async (e) => {
 $('payCsv').onclick = () => {
   if (!PAY) return;
   const n = (q) => (q / 100).toFixed(2).replace('.', ',');
-  const rows = [['İşçi', 'Vəzifə', 'Maaş', 'İş günü', 'Gecikmə (dəfə)', 'Gecikmə (dəq)', 'Gecikmə tutulması', 'Erkən gediş (dəq)', 'Erkən gediş tutulması', 'Digər tutulmalar', 'Ödəniləcək', 'Gəlmədiyi günlər']].concat(PAY.rows.map((r) => [
-    r.name, r.role, n(r.salary_q), r.week ? `${r.workDays}/${r.days}` : r.workDays, r.lates.length, r.late_min, n(r.late_q), r.early_min, n(r.early_q), n(r.manual_q), n(r.net_q), r.missed?.length ?? '']));
+  const rows = [['İşçi', 'Vəzifə', 'Maaş', 'İş günü', 'Gecikmə (dəfə)', 'Gecikmə (dəq)', 'Gecikmə tutulması', 'Erkən gediş (dəq)', 'Erkən gediş tutulması', 'Fasilə artıqlığı (dəq)', 'Fasilə tutulması', 'Digər tutulmalar', 'Ödəniləcək', 'Gəlmədiyi günlər']].concat(PAY.rows.map((r) => [
+    r.name, r.role, n(r.salary_q), r.week ? `${r.workDays}/${r.days}` : r.workDays, r.lates.length, r.late_min, n(r.late_q), r.early_min, n(r.early_q), r.brk_min, n(r.brk_q), n(r.manual_q), n(r.net_q), r.missed?.length ?? '']));
   const csv = '\ufeff' + rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(';')).join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
   a.download = `emekhaqqi_${PAY.month}.csv`; a.click();
@@ -647,8 +812,11 @@ $('printBtn').onclick = () => print();
 $('copyBtn').onclick = async () => { await navigator.clipboard.writeText(QR_URL); toast('Link kopyalandı'); };
 
 async function start() {
-  if (!KEY) return showLogin();
-  try { await loadLive(); $('login').hidden = true; $('app').hidden = false; loadEmps(); loadNets(); } catch {}
+  if (!KEY) return localStorage.getItem('lockedAs') ? showLock(localStorage.getItem('lockedAs')) : showLogin();
+  try {
+    const me = await api('/api/admin/me'); $('whoName').textContent = me.name; $('mgrTab').hidden = !me.owner;
+    await loadLive(); $('login').hidden = true; $('app').hidden = false; STARTED = true; loadEmps(); loadNets();
+  } catch (e) { if (!$('login').hidden) $('loginMsg').textContent = e.message; }
 }
 start();
 </script>

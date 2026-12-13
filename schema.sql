@@ -38,3 +38,17 @@ CREATE TABLE IF NOT EXISTS positions (id INTEGER PRIMARY KEY AUTOINCREMENT, name
 CREATE TABLE IF NOT EXISTS schedule (emp_id INTEGER PRIMARY KEY REFERENCES employees(id), week TEXT NOT NULL);
 -- rəhbərin əl ilə daxil etdiyi qeydlər (yalnız bunları sonradan düzəltmək/silmək olar; işçinin üz təsdiqli qeydlərinə toxunulmur)
 CREATE TABLE IF NOT EXISTS admin_events (event_id INTEGER PRIMARY KEY, created_at INTEGER NOT NULL, edited_at INTEGER);
+-- rəhbər hesabları (sahib = ADMIN_KEY; bunlar sahibin yaratdığı ayrıca parollu rəhbərlər). hash = SHA-256(ADMIN_KEY|parol)
+CREATE TABLE IF NOT EXISTS managers (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, hash TEXT NOT NULL UNIQUE, active INTEGER NOT NULL DEFAULT 1, created_at INTEGER NOT NULL);
+-- əməliyyat jurnalı: kim, nə vaxt, nəyi dəyişib (köhnə dəyər ilə)
+CREATE TABLE IF NOT EXISTS audit (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS audit_ts ON audit(ts);
+-- hər işçi qeydinin anındakı kiçik şəkil (rəhbər yoxlaması üçün; 90 gündən sonra silinir)
+CREATE TABLE IF NOT EXISTS photos (event_id INTEGER PRIMARY KEY, jpg TEXT NOT NULL);
+-- işçinin qeydiyyat şəkli (müqayisə üçün)
+CREATE TABLE IF NOT EXISTS face_photos (emp_id INTEGER PRIMARY KEY, jpg TEXT NOT NULL, ts INTEGER NOT NULL);
+-- link ilə edilən üz qeydiyyatı rəhbər təsdiqləyənə qədər gözləyir
+CREATE TABLE IF NOT EXISTS enroll_pending (emp_id INTEGER PRIMARY KEY, samples TEXT NOT NULL, photo TEXT NOT NULL, created_at INTEGER NOT NULL);
+
+CREATE TABLE IF NOT EXISTS leaves (id INTEGER PRIMARY KEY AUTOINCREMENT, emp_id INTEGER REFERENCES employees(id), kind TEXT NOT NULL, from_d TEXT NOT NULL, to_d TEXT NOT NULL, note TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS leaves_d ON leaves(from_d, to_d);

@@ -60,7 +60,7 @@ import { lates, payroll, monthRange, validMonth, validHHMM } from '../src/logic.
   assert.deepEqual(lates(rows, '09:00', 30), [{ date: '2026-12-04', min: 60 }]);
   // 1040 AZN, 26 gün × 8 saat → dəqiqəsi 1040/12480 = 0.0833 AZN; 80 dəq = 6.67 AZN
   const p = payroll({ salary_q: 104000, days: 26, hours: 8 }, L, 5000);
-  assert.deepEqual(p, { late_min: 80, late_q: 667, early_min: 0, early_q: 0, manual_q: 5000, net_q: 104000 - 667 - 5000 });
+  assert.deepEqual(p, { late_min: 80, late_q: 667, early_min: 0, early_q: 0, brk_min: 0, brk_q: 0, manual_q: 5000, net_q: 104000 - 667 - 5000 });
   assert.equal(payroll({ salary_q: 0, days: 26, hours: 8 }, L, 0).late_q, 0);
   assert.deepEqual(monthRange('2026-02'), ['2026-02-01', '2026-02-28']); assert.deepEqual(monthRange('2026-12'), ['2026-12-01', '2026-12-31']);
   assert.ok(validMonth('2026-12') && !validMonth('2026-13') && !validMonth('x'));
@@ -90,12 +90,61 @@ import { earlies } from '../src/logic.js';
     { date: '2026-12-02', in: at(2, 9, 0), out: at(2, 12, 0) },   // günorta çıxıb…
     { date: '2026-12-02', in: at(2, 13, 0), out: at(2, 18, 0) },  // …qayıdıb vaxtında gedib: son gediş sayılır
     { date: '2026-12-03', in: at(3, 9, 0), out: at(3, 17, 30) },  // 30 dəq tez
-    { date: '2026-12-04', in: at(4, 9, 0), out: null },           // açıq növbə sayılmır
-  ];
-  assert.deepEqual(earlies(rows, '09:00', 9, 5), [{ date: '2026-12-03', min: 30 }]);
+    { date: '2026-12-04', in: at(4, 9, 0), out: null, status: 'open' }, // hələ açıq (18 saat keçməyib) növbə sayılmır
+  ].map((r) => ({ breaks: [], ...r }));
+  assert.deepEqual(earlies(rows, '09:00', 9, 5, at(4, 20, 0)), [{ date: '2026-12-03', min: 30 }]);
+  // «Gedirəm» vurmadan getdi: 18 saat sonra son qeyd anında (fasilə sonu 14:00) getmiş sayılır → 18:00-a 240 dəq
+  const gone = [{ date: '2026-12-04', in: at(4, 9, 0), out: null, status: 'open', breaks: [[at(4, 13, 0), at(4, 14, 0)]] }];
+  assert.deepEqual(earlies(gone, '09:00', 9, 5, at(5, 8, 0)), [{ date: '2026-12-04', min: 240, noOut: true }]);
+  assert.deepEqual(earlies([{ ...gone[0], status: 'missing_out' }], '09:00', 9, 5, at(4, 15, 0)), [{ date: '2026-12-04', min: 240, noOut: true }]);
   // gecə növbəsi 22:00 + 8 saat = 06:00 ertəsi gün; 05:00-da gedib → 60 dəq
-  assert.deepEqual(earlies([{ date: '2026-12-05', in: at(5, 22, 0), out: at(6, 5, 0) }], '22:00', 8, 5), [{ date: '2026-12-05', min: 60 }]);
+  assert.deepEqual(earlies([{ date: '2026-12-05', in: at(5, 22, 0), out: at(6, 5, 0), breaks: [] }], '22:00', 8, 5), [{ date: '2026-12-05', min: 60 }]);
   const p = payroll({ salary_q: 104000, days: 26, hours: 8 }, [], 0, [{ date: 'x', min: 30 }]);
   assert.equal(p.early_q, 250); assert.equal(p.net_q, 104000 - 250);
   console.log('early ok');
+}
+import { dutyDate, overBreaks, matchFace, consistent, sameDesc } from '../src/logic.js';
+{
+  const at = (d, hh, mm) => Date.UTC(2026, 11, d, hh - 4, mm);
+  // gecə növbəsi 22:00: 00:10-da gələn dünənki növbəyə aiddir → 130 dəq gecikmə
+  assert.equal(dutyDate(at(6, 0, 10), '22:00'), '2026-12-05');
+  assert.equal(dutyDate(at(5, 21, 50), '22:00'), '2026-12-05');
+  assert.equal(dutyDate(at(5, 9, 20), '09:00'), '2026-12-05');
+  assert.equal(dutyDate(at(5, 23, 30), '00:30'), '2026-12-06'); // 00:30 növbəsinə tez gəlib
+  assert.deepEqual(lates([{ date: dutyDate(at(6, 0, 10), '22:00'), in: at(6, 0, 10) }], '22:00', 5), [{ date: '2026-12-05', min: 130 }]);
+  // fasilə limiti 60: 3 saat fasilə → 120 dəq artıq
+  const H = 3600e3;
+  assert.deepEqual(overBreaks([{ date: 'a', breakMs: 3 * H }, { date: 'b', breakMs: 0.5 * H }, { date: 'b', breakMs: 0.4 * H }], 60), [{ date: 'a', min: 120 }]);
+  assert.deepEqual(overBreaks([{ date: 'a', breakMs: 3 * H }], 0), []);
+  const p = payroll({ salary_q: 104000, days: 26, hours: 8 }, [], 0, [], [{ date: 'a', min: 120 }]);
+  assert.equal(p.brk_q, 1000); assert.equal(p.net_q, 103000);
+  // üz: öyrənilmiş nümunələr base-dən uzaqlaşa bilmir
+  const B = Array.from({ length: 128 }, (_, i) => Math.cos(i) * 0.1);
+  const step = (k) => B.map((x, i) => x + (i % 2 ? 1 : -1) * k / Math.sqrt(128)); // base-dən məsafə = k
+  const f = { base: [B], auto: [step(0.55)] };
+  assert.ok(matchFace(f, step(0.45)));            // base-ə yaxın
+  assert.ok(matchFace(f, step(0.58)));            // auto-ya yaxın, base-ə < 0.6
+  assert.ok(!matchFace(f, step(0.7)));            // auto-ya 0.15, amma base-dən 0.7: rədd
+  assert.equal(learn(f, step(0.48)), null);       // base-dən 0.45-dən uzaq: öyrənmir
+  assert.ok(learn({ base: [B], auto: [] }, step(0.3)));
+  // qeydiyyat kadrları eyni adam olmalıdır
+  const C = B.map((x, i) => x + (i % 3 ? 0.09 : -0.09));
+  assert.ok(consistent([B, step(0.2), step(0.3)])); assert.ok(!consistent([B, step(0.2), C]));
+  assert.ok(sameDesc(B, [...B])); assert.ok(!sameDesc(B, step(0.05)));
+  console.log('guard ok');
+}
+
+// ---- icazəli günlər
+{
+  const { offDays, validDate } = await import('../src/logic.js');
+  const lv = [
+    { emp_id: 1, kind: 'mez', from_d: '2026-11-28', to_d: '2026-12-02' },
+    { emp_id: null, kind: 'bay', from_d: '2026-12-31', to_d: '2027-01-01' },
+    { emp_id: 2, kind: 'xes', from_d: '2026-12-10', to_d: '2026-12-10' },
+  ];
+  const m = offDays(lv, 1, '2026-12-01', '2026-12-31');
+  assert.deepEqual([...m], [['2026-12-01', 'mez'], ['2026-12-02', 'mez'], ['2026-12-31', 'bay']]);
+  assert.deepEqual([...offDays(lv, 2, '2026-12-01', '2026-12-31').keys()].sort(), ['2026-12-10', '2026-12-31']);
+  assert.ok(validDate('2026-02-28') && !validDate('2026-13-01') && !validDate('x'));
+  console.log('leave ok');
 }
