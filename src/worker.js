@@ -56,6 +56,22 @@ async function newPin(db) {
 const dayStart = (d) => Date.parse(d + 'T00:00:00Z') - TZ_OFFSET;
 
 // Ayın əməkhaqqı (rəhbər cədvəli və işçinin şəxsi səhifəsi eyni hesabı görür). empId verilsə, yalnız o işçi.
+const hhmm = (ts) => new Date(ts + TZ_OFFSET).toISOString().slice(11, 16);
+// Gediş həmin vaxtda növbəni bağlaya bilərmi: əvvəlki qeyd açıq növbədir, sonrakı qeyd (varsa) yeni gəlişdir.
+// Düzəlişdə (old) gediş öz növbəsindən çıxa bilməz: əvvəlki qeyd köhnə vaxtdakı ilə eyni qalmalıdır.
+async function outFits(db, emp, ts, old = null) {
+  const skip = old ? old.id : 0, before = (t) => db.prepare('SELECT id, type, ts FROM events WHERE emp_id=? AND ts<? AND id<>? ORDER BY ts DESC, id DESC LIMIT 1').bind(emp, t, skip).first();
+  const prev = await before(ts);
+  const next = await db.prepare('SELECT type, ts FROM events WHERE emp_id=? AND ts>=? AND id<>? ORDER BY ts, id LIMIT 1').bind(emp, ts, skip).first();
+  if (old) {
+    const own = await before(old.ts);
+    if (prev?.id !== own?.id) return ts < old.ts ? `Gediş bu növbənin son qeydindən (${hhmm(own.ts)}) sonra olmalıdır` : 'Gediş növbəsinin sərhədindən çıxır: sonrakı növbəyə düşür';
+  }
+  if (!prev || prev.type === 'out') return 'Bu vaxtda işçi işdə deyildi';
+  if (next && next.type !== 'in') return `Bu növbədə ${hhmm(next.ts)} qeydi var: gediş ondan sonra olmalıdır`;
+  return null;
+}
+
 async function payMonth(db, month, empId = null) {
   const [from, to] = monthRange(month);
   const grace = +((await db.prepare("SELECT value FROM settings WHERE key='grace'").first())?.value ?? 5);
@@ -242,11 +258,11 @@ async function api(req, env, url) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || from > to) return err('Tarix aralığı səhvdir');
     if (dayStart(to) - dayStart(from) > 92 * 86400e3) return err('Ən çox 3 ay seçin');
     // gecə növbəsi üçün sonuncu gündən sonra 24 saat da oxunur
-    const { results } = await db.prepare('SELECT emp_id, type, ts FROM events WHERE ts>=? AND ts<? ORDER BY ts, id')
+    const { results } = await db.prepare('SELECT ev.id, emp_id, type, ts, ae.event_id adm FROM events ev LEFT JOIN admin_events ae ON ae.event_id=ev.id WHERE ts>=? AND ts<? ORDER BY ts, ev.id')
       .bind(dayStart(from), dayStart(to) + 2 * 86400e3).all();
     const names = Object.fromEntries((await db.prepare('SELECT id, name, role FROM employees').all()).results.map((e) => [e.id, e]));
     const rows = shifts(results).filter((s) => s.date >= from && s.date <= to)
-      .map((s) => ({ ...s, name: names[s.emp_id]?.name ?? '?', role: names[s.emp_id]?.role ?? '' }));
+      .map((s) => ({ ...s, outAdmin: !!results.find((e) => e.id === s.outId)?.adm, name: names[s.emp_id]?.name ?? '?', role: names[s.emp_id]?.role ?? '' }));
     return json({ rows });
   }
 
@@ -344,13 +360,24 @@ async function api(req, env, url) {
     const ts = Number(body.ts);
     if (!TYPES.includes(body.type) || !Number.isFinite(ts) || ts > Date.now() + 60e3) return err('Qeyd səhvdir');
     if (!await db.prepare('SELECT 1 FROM employees WHERE id=?').bind(+body.emp_id).first()) return err('İşçi tapılmadı', 404);
-    // rəhbər işçinin unutduğu gedişi qeyd edir: gediş son qeyddən sonra olmalıdır
-    if (body.type === 'out' && body.open) {
-      const last = await lastEvent(db, +body.emp_id);
-      if (!last || last.type === 'out') return err('İşçi hazırda işdə deyil');
-      if (ts <= last.ts) return err(`Gediş vaxtı son qeyddən (${new Date(last.ts + TZ_OFFSET).toISOString().slice(11, 16)}) sonra olmalıdır`);
+    if (body.type === 'out') { const e = await outFits(db, +body.emp_id, ts); if (e) return err(e); }
+    const res = await db.prepare('INSERT INTO events(emp_id, type, ts) VALUES(?, ?, ?)').bind(+body.emp_id, body.type, ts).run();
+    await db.prepare('INSERT INTO admin_events(event_id, created_at) VALUES(?, ?)').bind(res.meta.last_row_id, Date.now()).run();
+    return json({ ok: true });
+  }
+  // Rəhbərin səhv qeyd etdiyi gedişi düzəlt {ts} və ya sil {delete:true}
+  const evm = p.match(/^\/api\/admin\/events\/(\d+)$/);
+  if (evm && m === 'POST') {
+    const ev = await db.prepare('SELECT ev.id, ev.emp_id, ev.type, ev.ts FROM events ev JOIN admin_events ae ON ae.event_id=ev.id WHERE ev.id=?').bind(+evm[1]).first();
+    if (!ev || ev.type !== 'out') return err('Yalnız rəhbərin qeyd etdiyi gedişi dəyişmək olar', 404);
+    if (body.delete) {
+      await db.batch([db.prepare('DELETE FROM events WHERE id=?').bind(ev.id), db.prepare('DELETE FROM admin_events WHERE event_id=?').bind(ev.id)]);
+      return json({ ok: true });
     }
-    await db.prepare('INSERT INTO events(emp_id, type, ts) VALUES(?, ?, ?)').bind(+body.emp_id, body.type, ts).run();
+    const ts = Number(body.ts);
+    if (!Number.isFinite(ts) || ts > Date.now() + 60e3) return err('Vaxt səhvdir');
+    const e = await outFits(db, ev.emp_id, ts, ev); if (e) return err(e);
+    await db.batch([db.prepare('UPDATE events SET ts=? WHERE id=?').bind(ts, ev.id), db.prepare('UPDATE admin_events SET edited_at=? WHERE event_id=?').bind(Date.now(), ev.id)]);
     return json({ ok: true });
   }
   return err('Tapılmadı', 404);

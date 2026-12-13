@@ -235,7 +235,8 @@ dialog label{text-align:left}
   <form id="odForm" style="display:grid;gap:12px;margin-top:14px">
     <label>İşçi neçədə gedib?<input id="odTime" type="time" required></label>
     <p class="muted" id="odHint" style="text-align:left;min-height:20px"></p>
-    <div class="row" style="justify-content:center"><button class="btn">Gedişi qeyd et</button><button type="button" class="btn soft" onclick="this.closest('dialog').close()">Bağla</button></div>
+    <div class="row" style="justify-content:center"><button class="btn" id="odGo">Gedişi qeyd et</button><button type="button" class="btn soft" onclick="this.closest('dialog').close()">Bağla</button></div>
+    <button type="button" class="btn sm soft" id="odDel" hidden style="justify-self:center;color:var(--out)">Gedişi sil</button>
   </form>
 </dialog>
 <dialog id="payDlg">
@@ -333,28 +334,39 @@ async function loadLive() {
 }
 setInterval(() => { if (!$('app').hidden && !document.querySelector('[data-pane="live"]').hidden) loadLive().catch(() => {}); }, 30000);
 
-// ---- Rəhbər unudulmuş gedişi qeyd edir (işçi vaxtında gedib, amma qeyd etməyib)
-let LIVE = [], outEmp = null;
+// ---- Rəhbər gedişi qeyd edir / düzəldir (işçi vaxtında gedib, amma qeyd etməyib; ya da rəhbər səhv vaxt yazıb)
+// od = { emp_id, name, base: növbənin son qeydi (ts), end: iş bitmə saatı, id: düzəldilən gedişin id-si (yenidirsə yox), done }
+let LIVE = [], od = null;
+function openOut(o) {
+  od = o;
+  $('odName').textContent = `${o.name} · ${o.id ? 'gedişi düzəlt' : 'gediş'}`;
+  $('odInfo').textContent = `Son qeyd: ${fD(o.base)}, ${fT(o.base)}` + (o.end ? ` · iş ${o.end}-da bitir` : '') + (o.id ? ` · indiki gediş ${fT(o.cur)}` : '');
+  $('odTime').value = o.id ? fT(o.cur) : o.end || fT(Date.now());
+  $('odGo').textContent = o.id ? 'Yadda saxla' : 'Gedişi qeyd et'; $('odDel').hidden = !o.id;
+  odHint(); $('outDlg').showModal(); $('odTime').focus();
+}
 $('liveBody').onclick = (e) => {
-  const id = e.target.dataset.out; if (!id) return;
-  outEmp = LIVE.find((r) => r.id == id);
-  $('odName').textContent = `${outEmp.name} · gediş`;
-  $('odInfo').textContent = `Son qeyd: ${fD(outEmp.ts)}, ${fT(outEmp.ts)}` + (outEmp.end ? ` · iş ${outEmp.end}-da bitir` : '');
-  $('odTime').value = outEmp.end || fT(Date.now()); odHint(); $('outDlg').showModal(); $('odTime').focus();
+  const r = LIVE.find((x) => x.id == e.target.dataset.out); if (!r) return;
+  openOut({ emp_id: r.id, name: r.name, base: r.ts, end: r.end, done: loadLive });
 };
-// seçilən saat: bu gün həmin saat; gələcəkdədirsə dünən (gecə növbəsi)
-const odTs = () => { const [h, m] = $('odTime').value.split(':'); let ts = Date.parse(`${bakuToday()}T${h}:${m}:00+04:00`); if (ts > Date.now()) ts -= 86400e3; return ts; };
+// seçilən saat növbənin son qeydinin günündə; ondan tez çıxırsa ertəsi gün (gecə növbəsi)
+const odTs = () => { const [h, m] = $('odTime').value.split(':'); let ts = Date.parse(`${new Date(od.base + 4 * 3600e3).toISOString().slice(0, 10)}T${h}:${m}:00+04:00`); if (ts <= od.base) ts += 86400e3; return ts; };
 function odHint() {
-  if (!outEmp || !$('odTime').value) return;
+  if (!od || !$('odTime').value) return;
   const ts = odTs();
-  $('odHint').innerHTML = ts <= outEmp.ts ? '<span class="warn">Bu saat son qeyddən əvvəldir</span>'
-    : `${fD(ts)}, ${fT(ts)} kimi qeyd olunacaq.` + (outEmp.end && $('odTime').value < outEmp.end ? ' <span class="warn">Bitmə saatından tezdir: fərq maaşdan tutulacaq.</span>' : '');
+  $('odHint').innerHTML = ts > Date.now() + 60e3 ? '<span class="warn">Bu vaxt hələ gəlməyib</span>'
+    : `${fD(ts)}, ${fT(ts)} kimi qeyd olunacaq.` + (od.end && $('odTime').value < od.end ? ' <span class="warn">Bitmə saatından tezdir: fərq maaşdan tutulacaq.</span>' : '');
 }
 $('odTime').oninput = odHint;
 $('odForm').onsubmit = async (e) => {
   e.preventDefault();
-  await api('/api/admin/events', { emp_id: outEmp.id, type: 'out', ts: odTs(), open: true });
-  $('outDlg').close(); toast(`${outEmp.name}: gediş qeyd edildi`); loadLive();
+  if (od.id) await api(`/api/admin/events/${od.id}`, { ts: odTs() });
+  else await api('/api/admin/events', { emp_id: od.emp_id, type: 'out', ts: odTs() });
+  $('outDlg').close(); toast(`${od.name}: gediş ${od.id ? 'düzəldildi' : 'qeyd edildi'}`); od.done();
+};
+$('odDel').onclick = async () => {
+  if (!confirm(`${od.name}: ${fT(od.cur)} gedişi silinsin? Növbə yenidən açıq görünəcək.`)) return;
+  await api(`/api/admin/events/${od.id}`, { delete: true }); $('outDlg').close(); toast('Gediş silindi'); od.done();
 };
 
 // ---- İşçilər
@@ -498,20 +510,15 @@ async function loadReport() {
   $('repSum').innerHTML = Object.values(per).map((p) => `<div><span class="muted">${esc(p.name)}</span><b>${dur(p.work)}</b><span class="muted">${p.days} gün · fasilə ${dur(p.brk)}</span></div>`).join('');
   $('repBody').innerHTML = REP.slice().reverse().map((r, i) => `<tr><td>${fD(r.in)}</td><td><b>${esc(r.name)}</b></td><td>${fT(r.in)}</td>
     <td class="muted">${r.breaks.map(([a, b]) => `${fT(a)}–${b ? fT(b) : '…'}`).join(', ') || '—'}</td>
-    <td>${r.out ? fT(r.out) : r.status === 'open' ? tag('in') : `<span class="warn">Qeyd yoxdur</span> <button class="btn sm soft" data-fix="${REP.length - 1 - i}">Əlavə et</button>`}</td>
+    <td>${r.out ? fT(r.out) + (r.outAdmin ? ` <span class="muted" title="Rəhbər qeyd edib">✎</span> <button class="btn sm soft" data-fix="${REP.length - 1 - i}">Düzəlt</button>` : '') : r.status === 'open' ? tag('in') : `<span class="warn">Qeyd yoxdur</span> <button class="btn sm soft" data-fix="${REP.length - 1 - i}">Əlavə et</button>`}</td>
     <td>${dur(r.breakMs)}</td><td><b>${r.workMs == null ? '—' : dur(r.workMs)}</b></td></tr>`).join('')
     || '<tr><td colspan="7" class="muted">Bu aralıqda qeyd yoxdur.</td></tr>';
 }
 $('repForm').onsubmit = (e) => { e.preventDefault(); loadReport(); };
 $('repBody').onclick = async (e) => {
   const i = e.target.dataset.fix; if (i == null) return;
-  const r = REP[i];
-  const t = prompt(`${r.name} ${fD(r.in)} günü neçədə gedib? (SS:DD)`, '18:00'); if (!t) return;
-  const m = t.match(/^(\d{1,2}):(\d{2})$/); if (!m) return toast('Vaxtı 18:00 kimi yazın');
-  const day = new Date(r.in + 4 * 3600e3).toISOString().slice(0, 10);
-  let ts = Date.parse(`${day}T${m[1].padStart(2, '0')}:${m[2]}:00+04:00`);
-  if (ts <= r.in) ts += 86400e3; // gecə növbəsi: ertəsi gün
-  await api('/api/admin/events', { emp_id: r.emp_id, type: 'out', ts }); toast('Gediş əlavə edildi'); loadReport();
+  const r = REP[i], lb = r.breaks.at(-1);
+  openOut({ emp_id: r.emp_id, name: r.name, base: lb ? lb[1] || lb[0] : r.in, end: null, id: r.out ? r.outId : null, cur: r.out, done: loadReport });
 };
 $('csv').onclick = () => {
   const rows = [['Tarix', 'İşçi', 'Vəzifə', 'Gəliş', 'Gediş', 'Fasilə (dəq)', 'İş vaxtı (saat)']].concat(REP.map((r) => [

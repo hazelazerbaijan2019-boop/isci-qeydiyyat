@@ -36,3 +36,5 @@ CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS positions (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL UNIQUE, start TEXT NOT NULL, end TEXT NOT NULL, created_at INTEGER NOT NULL);
 -- həftəlik iş/istirahət cədvəli (hər həftə təkrarlanır): week = 7 simvol B.e.→B., '1' iş günü
 CREATE TABLE IF NOT EXISTS schedule (emp_id INTEGER PRIMARY KEY REFERENCES employees(id), week TEXT NOT NULL);
+-- rəhbərin əl ilə daxil etdiyi qeydlər (yalnız bunları sonradan düzəltmək/silmək olar; işçinin üz təsdiqli qeydlərinə toxunulmur)
+CREATE TABLE IF NOT EXISTS admin_events (event_id INTEGER PRIMARY KEY, created_at INTEGER NOT NULL, edited_at INTEGER);

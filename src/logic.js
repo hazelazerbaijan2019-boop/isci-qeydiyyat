@@ -25,7 +25,7 @@ export function shifts(events, now = Date.now()) {
     } else if (!s) continue; // gəlişsiz hadisə (hesabat aralığından kənar başlamış növbə)
     else if (e.type === 'break_start') s.breakAt = e.ts;
     else if (e.type === 'break_end' && s.breakAt) { s.breaks.push([s.breakAt, e.ts]); s.breakMs += e.ts - s.breakAt; s.breakAt = null; }
-    else if (e.type === 'out') { out.push(finish(s, e.ts, now)); open.delete(e.emp_id); }
+    else if (e.type === 'out') { out.push({ ...finish(s, e.ts, now), outId: e.id }); open.delete(e.emp_id); }
   }
   for (const s of open.values()) out.push(finish(s, null, now));
   return out.sort((a, b) => a.in - b.in);
